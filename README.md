@@ -96,3 +96,10 @@ cd web && npm test -- --run      :: front end
   26/36 with the grounded method above.
 - Answer accuracy on held-out questions, LLM-judged: raised from 35% to 84% by fixes found
   through evaluation (routing, retrieval, graph templates, per-customer isolation).
+
+## License
+
+Copyright (c) 2026 Harvey Chen. All rights reserved.
+
+This repository is shared for portfolio review. No permission is granted to copy, modify or
+redistribute the code.

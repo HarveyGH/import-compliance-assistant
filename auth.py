@@ -34,7 +34,7 @@ def generate_token(customer_id: int, email: str) -> str:
     payload = {
         "customer_id": customer_id,
         "email":       email,
-        "exp":         datetime.datetime.utcnow() + datetime.timedelta(hours=TOKEN_TTL_HOURS),
+        "exp":         datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=TOKEN_TTL_HOURS),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 

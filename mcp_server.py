@@ -558,7 +558,7 @@ def tool_get_tariff_rate(keyword: str = None, hts_number: str = None) -> dict:
 
         out = {
             "source":     source,
-            "fetched_at": datetime.datetime.utcnow().isoformat() + "Z",
+            "fetched_at": datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat() + "Z",
             "query":      keyword or hts_number,
             "count":      len(results),
             "tariffs":    results,
