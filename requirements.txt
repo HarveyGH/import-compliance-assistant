@@ -1,0 +1,22 @@
+# Python packages for the agent, MCP server, web back end and tests.
+# The graph build tools (graphrag/) have their own graphrag/requirements.txt.
+fastapi
+uvicorn
+flask
+requests
+mysql-connector-python
+PyJWT
+bcrypt
+langchain-core
+langchain-ollama
+langchain-mcp-adapters
+langchain-text-splitters
+langgraph
+neo4j
+certifi
+numpy
+sentence-transformers
+pypdf
+python-docx
+pytest
+httpx

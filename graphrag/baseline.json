@@ -1,0 +1,256 @@
+[
+  {
+    "question": "到岸价里哪一部分会因为对华加征而变化？",
+    "expect": "graph",
+    "why": "目标问题：需要 PART_OF + APPLIES_TO 两跳；向量检索实测未命中 section301",
+    "top_score": 0.505,
+    "documents": {
+      "landed_cost_en.md": 4
+    },
+    "hits": [
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 3,
+        "score": 0.505,
+        "text": "## Extra charges to remember\nBeyond duty, landed cost can include Section 301 additional duties for China-origin goods,"
+      },
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 4,
+        "score": 0.346,
+        "text": "## Why estimates are only estimates\nThe final landed cost is determined at customs clearance and depends on the exact cl"
+      },
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 2,
+        "score": 0.344,
+        "text": "## A simple formula\nFor an ad valorem (percentage) duty, a simplified landed-cost estimate is: landed cost = goods value"
+      },
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 0,
+        "score": 0.308,
+        "text": "# Landed Cost Composition\n\n## What landed cost means\nLanded cost is the total cost of getting a product to its destinati"
+      }
+    ]
+  },
+  {
+    "question": "锂电池要交哪些关税？",
+    "expect": "graph",
+    "why": "跨文档：合规文档与 301 文档共享 Lithium-Ion Battery 节点",
+    "top_score": 0.703,
+    "documents": {
+      "battery_compliance_zh.md": 2,
+      "section301_zh.md": 1,
+      "hts_classification_en.md": 1
+    },
+    "hits": [
+      {
+        "doc": "battery_compliance_zh.md",
+        "seq": 1,
+        "score": 0.703,
+        "text": "## 必备文件\n锂电池进口清关一般需要以下文件：UN38.3 测试报告、安全数据表（SDS/MSDS）、危险品包装说明、以及商业发票与装箱单。如果供应商无法提供 UN38.3 报告和 SDS，货物极难合法清关，可能被扣留在港口并产生高额滞港"
+      },
+      {
+        "doc": "battery_compliance_zh.md",
+        "seq": 0,
+        "score": 0.697,
+        "text": "# 锂电池进口合规要求\n\n## 危险品分类\n锂电池（包括锂离子电池和锂金属电池）在国际运输中被列为第 9 类危险品（Class 9 Dangerous Goods）。无论是空运、海运还是陆运，都必须遵守相应的危险品运输规则，包装、标签和申报"
+      },
+      {
+        "doc": "section301_zh.md",
+        "seq": 1,
+        "score": 0.586,
+        "text": "## 加征清单与编码\n301 加征商品通过美国海关编码表第 99 章（Chapter 99）中的特殊编号来标识，常见形式为 9903.88.xx。查询某个商品是否被加征，需要在其基础 HTS 编码之外，核对是否引用了对应的 9903 编号。"
+      },
+      {
+        "doc": "hts_classification_en.md",
+        "seq": 4,
+        "score": 0.392,
+        "text": "## Types of duty\nUS duties are not always a percentage. A rate may be \"Free\"; an ad valorem rate (a percentage of value,"
+      }
+    ]
+  },
+  {
+    "question": "CIF 价由哪些部分构成？",
+    "expect": "graph",
+    "why": "纯结构问题，图的 PART_OF 正是为此而建",
+    "top_score": 0.683,
+    "documents": {
+      "landed_cost_en.md": 3,
+      "hts_classification_en.md": 1
+    },
+    "hits": [
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 1,
+        "score": 0.683,
+        "text": "## The CIF value\nCustoms duty is usually calculated on the CIF value, which is Cost + Insurance + Freight. In other word"
+      },
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 2,
+        "score": 0.327,
+        "text": "## A simple formula\nFor an ad valorem (percentage) duty, a simplified landed-cost estimate is: landed cost = goods value"
+      },
+      {
+        "doc": "hts_classification_en.md",
+        "seq": 4,
+        "score": 0.325,
+        "text": "## Types of duty\nUS duties are not always a percentage. A rate may be \"Free\"; an ad valorem rate (a percentage of value,"
+      },
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 3,
+        "score": 0.32,
+        "text": "## Extra charges to remember\nBeyond duty, landed cost can include Section 301 additional duties for China-origin goods,"
+      }
+    ]
+  },
+  {
+    "question": "锂电池进口需要什么合规文件？",
+    "expect": "rag",
+    "why": "答案集中在单篇文档的连续段落里，向量检索的强项",
+    "top_score": 0.846,
+    "documents": {
+      "battery_compliance_zh.md": 2,
+      "section301_zh.md": 2
+    },
+    "hits": [
+      {
+        "doc": "battery_compliance_zh.md",
+        "seq": 1,
+        "score": 0.846,
+        "text": "## 必备文件\n锂电池进口清关一般需要以下文件：UN38.3 测试报告、安全数据表（SDS/MSDS）、危险品包装说明、以及商业发票与装箱单。如果供应商无法提供 UN38.3 报告和 SDS，货物极难合法清关，可能被扣留在港口并产生高额滞港"
+      },
+      {
+        "doc": "battery_compliance_zh.md",
+        "seq": 0,
+        "score": 0.747,
+        "text": "# 锂电池进口合规要求\n\n## 危险品分类\n锂电池（包括锂离子电池和锂金属电池）在国际运输中被列为第 9 类危险品（Class 9 Dangerous Goods）。无论是空运、海运还是陆运，都必须遵守相应的危险品运输规则，包装、标签和申报"
+      },
+      {
+        "doc": "section301_zh.md",
+        "seq": 1,
+        "score": 0.575,
+        "text": "## 加征清单与编码\n301 加征商品通过美国海关编码表第 99 章（Chapter 99）中的特殊编号来标识，常见形式为 9903.88.xx。查询某个商品是否被加征，需要在其基础 HTS 编码之外，核对是否引用了对应的 9903 编号。"
+      },
+      {
+        "doc": "section301_zh.md",
+        "seq": 0,
+        "score": 0.308,
+        "text": "# 美国 Section 301 对华加征关税说明\n\n## 什么是 Section 301\nSection 301（301 条款）是美国《1974 年贸易法》授予美国贸易代表办公室（USTR）的一项权力，允许美国对被认定存在“不公平贸易行为"
+      }
+    ]
+  },
+  {
+    "question": "Section 301 是什么？",
+    "expect": "rag",
+    "why": "定义性问题，答案是散文。图只存实体和关系，会丢掉解释性文字",
+    "top_score": 0.699,
+    "documents": {
+      "section301_zh.md": 2,
+      "hts_classification_en.md": 2
+    },
+    "hits": [
+      {
+        "doc": "section301_zh.md",
+        "seq": 0,
+        "score": 0.699,
+        "text": "# 美国 Section 301 对华加征关税说明\n\n## 什么是 Section 301\nSection 301（301 条款）是美国《1974 年贸易法》授予美国贸易代表办公室（USTR）的一项权力，允许美国对被认定存在“不公平贸易行为"
+      },
+      {
+        "doc": "section301_zh.md",
+        "seq": 1,
+        "score": 0.435,
+        "text": "## 加征清单与编码\n301 加征商品通过美国海关编码表第 99 章（Chapter 99）中的特殊编号来标识，常见形式为 9903.88.xx。查询某个商品是否被加征，需要在其基础 HTS 编码之外，核对是否引用了对应的 9903 编号。"
+      },
+      {
+        "doc": "hts_classification_en.md",
+        "seq": 5,
+        "score": 0.376,
+        "text": "## Getting a binding ruling\nWhen the correct classification is unclear, importers can request a Binding Ruling from US C"
+      },
+      {
+        "doc": "hts_classification_en.md",
+        "seq": 0,
+        "score": 0.34,
+        "text": "# HTS Classification Principles\n\n## What the HTS is\nThe Harmonized Tariff Schedule of the United States (HTSUS) is the o"
+      }
+    ]
+  },
+  {
+    "question": "What HTS heading covers leather gloves?",
+    "expect": "graph",
+    "why": "英文提问 + 结构化查找，验证双语",
+    "top_score": 0.529,
+    "documents": {
+      "hts_classification_en.md": 2,
+      "section301_zh.md": 1,
+      "battery_compliance_zh.md": 1
+    },
+    "hits": [
+      {
+        "doc": "hts_classification_en.md",
+        "seq": 2,
+        "score": 0.529,
+        "text": "Classification depends on the product's material, function, and intended use, not just its common name. The same everyda"
+      },
+      {
+        "doc": "hts_classification_en.md",
+        "seq": 0,
+        "score": 0.338,
+        "text": "# HTS Classification Principles\n\n## What the HTS is\nThe Harmonized Tariff Schedule of the United States (HTSUS) is the o"
+      },
+      {
+        "doc": "section301_zh.md",
+        "seq": 1,
+        "score": 0.316,
+        "text": "## 加征清单与编码\n301 加征商品通过美国海关编码表第 99 章（Chapter 99）中的特殊编号来标识，常见形式为 9903.88.xx。查询某个商品是否被加征，需要在其基础 HTS 编码之外，核对是否引用了对应的 9903 编号。"
+      },
+      {
+        "doc": "battery_compliance_zh.md",
+        "seq": 1,
+        "score": 0.24,
+        "text": "## 必备文件\n锂电池进口清关一般需要以下文件：UN38.3 测试报告、安全数据表（SDS/MSDS）、危险品包装说明、以及商业发票与装箱单。如果供应商无法提供 UN38.3 报告和 SDS，货物极难合法清关，可能被扣留在港口并产生高额滞港"
+      }
+    ]
+  },
+  {
+    "question": "苹果的关税是多少？",
+    "expect": "neither",
+    "why": "语料里没有，两边都应当明确说不知道，而不是编",
+    "top_score": 0.417,
+    "documents": {
+      "hts_classification_en.md": 1,
+      "landed_cost_en.md": 1,
+      "section301_zh.md": 2
+    },
+    "hits": [
+      {
+        "doc": "hts_classification_en.md",
+        "seq": 4,
+        "score": 0.417,
+        "text": "## Types of duty\nUS duties are not always a percentage. A rate may be \"Free\"; an ad valorem rate (a percentage of value,"
+      },
+      {
+        "doc": "landed_cost_en.md",
+        "seq": 2,
+        "score": 0.365,
+        "text": "## A simple formula\nFor an ad valorem (percentage) duty, a simplified landed-cost estimate is: landed cost = goods value"
+      },
+      {
+        "doc": "section301_zh.md",
+        "seq": 1,
+        "score": 0.361,
+        "text": "## 加征清单与编码\n301 加征商品通过美国海关编码表第 99 章（Chapter 99）中的特殊编号来标识，常见形式为 9903.88.xx。查询某个商品是否被加征，需要在其基础 HTS 编码之外，核对是否引用了对应的 9903 编号。"
+      },
+      {
+        "doc": "section301_zh.md",
+        "seq": 0,
+        "score": 0.343,
+        "text": "# 美国 Section 301 对华加征关税说明\n\n## 什么是 Section 301\nSection 301（301 条款）是美国《1974 年贸易法》授予美国贸易代表办公室（USTR）的一项权力，允许美国对被认定存在“不公平贸易行为"
+      }
+    ]
+  }
+]

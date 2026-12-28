@@ -1,0 +1,27 @@
+# gemma4-fast -- the model agent.py runs on.
+#
+# num_ctx was 2048 until 2026-09-04. Raised to 4096 after measuring that the
+# old ceiling was silently truncating work rather than merely limiting it:
+#
+#   Writing a Cypher query for the knowledge graph, the model needed ~1725
+#   output tokens to reason to an answer. With an 859-token prompt that is
+#   2584 total, so at 2048 it hit the wall and returned an EMPTY string
+#   (done_reason="length") -- which reads as "the model can't do this" and
+#   was really "the window is too short".
+#
+# Measured cost of the change on an RTX 4050 (6 GB):
+#   VRAM   3464 MiB -> 3573 MiB   (+109 MiB, ~58% of the card)
+#   speed  18-30s   -> 11-21s     (faster, since it no longer truncates)
+#
+# It also lifts a constraint on the rest of the project: the RAG branch packs
+# four retrieved document chunks into the prompt, and the tariff branch adds
+# the remembered user profile, both of which were squeezed by 2048.
+#
+# num_gpu 42 is unchanged -- it was the empirically-found "just fits" value,
+# and the larger KV cache did not push it past the card.
+#
+# To roll back: set num_ctx 2048 here and re-run
+#   ollama create gemma4-fast -f gemma4-fast.Modelfile
+FROM gemma4:e4b
+PARAMETER num_ctx 4096
+PARAMETER num_gpu 42

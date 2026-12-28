@@ -1,0 +1,794 @@
+/* Styles for the components. Colors come from the variables in index.css.
+   Layout tools used here:
+     Flex (one direction: a row OR a column)  -> nav bar, chat page columns, filter row
+     Grid (rows AND columns at once)          -> stat tiles, chart rows, trace facts */
+
+/* ---------- Site frame: nav bar on top, page below ---------- */
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 24px;
+  height: 56px;
+  box-sizing: border-box; /* the 56px includes the bottom border */
+  flex-shrink: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+}
+
+.navbar nav {
+  display: flex;
+  gap: 8px;
+}
+
+.navbar nav a,
+.user-area a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.navbar nav a:hover,
+.user-area a:hover {
+  background: var(--hover);
+}
+
+/* NavLink adds "active" to the link of the current page */
+.navbar a.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Pushes the user area to the far right of the nav bar */
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.user-label {
+  font-size: 14px;
+}
+
+/* ---------- Buttons ---------- */
+.small-button,
+.role-button,
+.clear-button {
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.small-button:hover,
+.role-button:hover,
+.clear-button:hover {
+  background: var(--hover);
+}
+
+.clear-button {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+/* ---------- Chat page: sidebar on the left, chat on the right ---------- */
+
+/* Exactly the height left under the nav bar (56px),
+   so the two columns can scroll on their own instead of the whole page. */
+.chat-page {
+  display: flex;
+  height: calc(100vh - 56px);
+}
+
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  overflow-y: auto; /* the question list scrolls by itself */
+  padding: 24px 16px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.sidebar h2 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Remove the default bullets and indentation of <ul> */
+.question-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.question-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.question-item:hover {
+  background: var(--hover);
+}
+
+.question-item.selected {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.chat {
+  flex: 1;
+  overflow-y: auto; /* the conversation scrolls by itself */
+  padding: 24px 32px;
+}
+
+/* Keep the conversation readable on wide screens */
+.chat > * {
+  max-width: 800px;
+}
+
+.chat h1 {
+  font-size: 28px;
+  margin: 0 0 4px;
+}
+
+.subtitle {
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Shared by every chat bubble */
+.message {
+  max-width: 80%;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Question from the user: pushed to the right, blue */
+.message.user {
+  margin-left: auto;
+  background: var(--accent);
+  color: white;
+}
+
+/* Answer from the assistant: stays on the left, a card */
+.message.assistant {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.empty-hint {
+  color: var(--faint);
+  font-style: italic;
+}
+
+/* Loading and error messages */
+.status {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.status.error {
+  color: var(--danger);
+}
+
+/* ---------- Markdown inside answers ---------- */
+
+/* Markdown makes its own paragraphs, so normal white-space handling is enough */
+.message.assistant,
+.markdown {
+  white-space: normal;
+}
+
+.message p,
+.markdown p {
+  margin: 0 0 8px;
+}
+
+.message p:last-child,
+.markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.message ul,
+.message ol,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+/* ---------- Execution trace panel ---------- */
+.trace {
+  max-width: 80%;
+  margin: -4px 0 16px;
+  font-size: 13px;
+}
+
+.trace-toggle {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.trace-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.trace-body {
+  margin-top: 4px;
+  padding: 12px 16px;
+  background: var(--surface-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+}
+
+/* Two columns: label on the left, value on the right */
+.trace-facts {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+}
+
+.trace-facts dt {
+  color: var(--muted);
+}
+
+.trace-facts dd {
+  margin: 0;
+}
+
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  background: var(--tag-bg);
+  border-radius: 999px;
+  color: var(--tag-text);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+.trace-body h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.trace-empty {
+  margin: 0;
+  color: var(--faint);
+}
+
+.trace-piece {
+  margin-bottom: 4px;
+  padding: 4px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.trace-piece summary {
+  cursor: pointer;
+}
+
+/* Keep line breaks of the retrieved text, but wrap long lines */
+.trace-piece pre {
+  margin: 6px 0 2px;
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+/* ---------- Other pages (login, evaluation, detail, not found) ---------- */
+.page {
+  max-width: 1000px;
+  padding: 24px 32px;
+}
+
+.page h1 {
+  font-size: 28px;
+  margin: 16px 0 4px;
+}
+
+.page h2 {
+  font-size: 16px;
+  margin: 24px 0 8px;
+}
+
+/* A card that keeps line breaks, for long texts on the detail page */
+.detail-box {
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* ---------- Login page ---------- */
+.demo-note {
+  padding: 10px 14px;
+  background: var(--note-bg);
+  border: 1px solid var(--note-border);
+  border-radius: 8px;
+  color: var(--note-text);
+  font-size: 14px;
+}
+
+/* Customer buttons wrap onto new lines when the row is full */
+.customer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Evaluation dashboard ---------- */
+
+/* Headline numbers: as many equal columns as fit, each at least 180px wide */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.stat-tile {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.stat-label,
+.stat-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stat-note {
+  font-size: 12px;
+}
+
+.stat-value {
+  margin: 2px 0;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+/* Scores by type: name | bar | number, aligned in three columns */
+.type-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.type-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.type-row:hover {
+  background: var(--hover);
+}
+
+.type-row.selected {
+  background: var(--selected-row);
+}
+
+/* The full-length light track, and the bar inside it */
+.type-track {
+  height: 14px;
+  background: var(--accent-soft);
+  border-radius: 4px;
+}
+
+.type-bar {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+.type-value {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.type-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Filter controls in one row above the table */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.filters select {
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.filter-count {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* On a narrow screen the table can be swiped sideways instead of squashing */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.eval-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.eval-table th,
+.eval-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.eval-table th {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.score-missed {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- Live mode (chat page) ---------- */
+
+/* Replay | Live: two buttons joined into one control */
+.mode-switch {
+  display: inline-flex;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mode-switch button {
+  padding: 4px 14px;
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mode-switch button + button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.mode-switch button.active {
+  background: var(--accent);
+  color: white;
+}
+
+.ask-as {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.ask-as select {
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+/* The question box stays at the bottom of the chat column while it scrolls */
+.ask-box {
+  position: sticky;
+  bottom: -24px; /* down over the chat column's bottom padding, so nothing shows below it */
+  display: flex;
+  gap: 8px;
+  padding: 12px 0 24px;
+  background: var(--bg);
+}
+
+.ask-box input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.ask-box button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ask-box button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Waiting for a live answer */
+.pending .message {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.message.failed {
+  color: var(--danger);
+}
+
+.trace-problem {
+  color: var(--danger);
+}
+
+/* ---------- "Your questions" (live mode, sidebar) ---------- */
+
+.sidebar-hint {
+  margin: -6px 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.asked-list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+}
+
+.asked-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.asked-item:hover {
+  border-color: var(--accent);
+}
+
+/* Long questions: at most two lines in the list */
+.asked-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.asked-status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.asked-item.failed {
+  border-left-color: var(--danger);
+}
+
+/* The question jumped to from the list flashes briefly */
+.jumped .message {
+  animation: jumped 1.5s ease-out;
+}
+
+@keyframes jumped {
+  from {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+/* ---------- Narrow screens (phones) ---------- */
+@media (max-width: 768px) {
+  /* Nav bar: let the items wrap onto two lines */
+  .navbar {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 4px 12px;
+    padding: 8px 16px;
+  }
+
+  /* Chat page: questions on top, conversation below, and the whole page scrolls */
+  .chat-page {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .sidebar {
+    width: auto;
+    max-height: 35vh; /* a short scrollable list, so the chat is still visible */
+    padding: 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chat {
+    overflow-y: visible;
+    padding: 16px;
+  }
+
+  .message,
+  .trace {
+    max-width: 92%;
+  }
+
+  .page {
+    padding: 16px;
+  }
+
+  /* Chart rows: narrower name and number columns */
+  .type-row {
+    grid-template-columns: 100px 1fr 76px;
+    gap: 8px;
+  }
+
+  /* Trace facts: label above value instead of side by side */
+  .trace-facts {
+    grid-template-columns: 1fr;
+    gap: 0 12px;
+  }
+
+  .trace-facts dd {
+    margin-bottom: 6px;
+  }
+}
+
+/* ---------- Back-end status on the login page ---------- */
+.api-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* A small round light: green when connected, gray otherwise */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--off);
+}
+
+.dot.online {
+  background: var(--ok);
+}
+
+/* ---------- Real login forms (back end running) ---------- */
+
+/* Two cards side by side; one under the other on a narrow screen */
+.login-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.login-card h2 {
+  margin: 0;
+}
+
+.login-card .subtitle {
+  margin: 0;
+}
+
+.login-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.login-card input {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.login-card button {
+  align-self: flex-start;
+}
+
+.login-card button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

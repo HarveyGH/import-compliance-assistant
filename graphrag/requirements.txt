@@ -1,0 +1,17 @@
+# Install in a SEPARATE venv, not the main project environment.
+# The main agent runs on langchain 1.x + langchain-ollama and works; a
+# langchain-experimental install can drag that into a version conflict.
+#
+#   python -m venv .venv-graph
+#   .venv-graph\Scripts\activate
+#   pip install -r requirements.txt
+
+langchain-neo4j
+langchain-experimental
+langchain-google-genai
+neo4j
+python-dotenv
+
+# Required, not optional: querying runs on the local model by default.
+# Gemini is only used to BUILD the graph (one-off) and for --cloud A/B runs.
+langchain-ollama

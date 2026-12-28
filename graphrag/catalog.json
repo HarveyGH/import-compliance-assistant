@@ -1,0 +1,671 @@
+{
+  "generated": "2026-11-10",
+  "derived": {
+    "labels": [
+      {
+        "label": "Order",
+        "n": 1001
+      },
+      {
+        "label": "Customer",
+        "n": 500
+      },
+      {
+        "label": "__Entity__",
+        "n": 184
+      },
+      {
+        "label": "Product",
+        "n": 72
+      },
+      {
+        "label": "Htscode",
+        "n": 42
+      },
+      {
+        "label": "CatalogProduct",
+        "n": 40
+      },
+      {
+        "label": "Country",
+        "n": 32
+      },
+      {
+        "label": "Requirement",
+        "n": 27
+      },
+      {
+        "label": "Costcomponent",
+        "n": 24
+      },
+      {
+        "label": "Regulation",
+        "n": 18
+      },
+      {
+        "label": "Document",
+        "n": 12
+      }
+    ],
+    "patterns": [
+      {
+        "start": "Order",
+        "rel": "CONTAINS",
+        "end": "CatalogProduct",
+        "n": 2511
+      },
+      {
+        "start": "Customer",
+        "rel": "PLACED",
+        "end": "Order",
+        "n": 1001
+      },
+      {
+        "start": "Order",
+        "rel": "SHIPS_TO",
+        "end": "Country",
+        "n": 1001
+      },
+      {
+        "start": "Document",
+        "rel": "MENTIONS",
+        "end": "Product",
+        "n": 76
+      },
+      {
+        "start": "Product",
+        "rel": "CLASSIFIED_AS",
+        "end": "Htscode",
+        "n": 59
+      },
+      {
+        "start": "Document",
+        "rel": "MENTIONS",
+        "end": "Htscode",
+        "n": 49
+      },
+      {
+        "start": "CatalogProduct",
+        "rel": "CLASSIFIED_AS",
+        "end": "Htscode",
+        "n": 34
+      },
+      {
+        "start": "Document",
+        "rel": "MENTIONS",
+        "end": "Costcomponent",
+        "n": 34
+      },
+      {
+        "start": "Document",
+        "rel": "MENTIONS",
+        "end": "Requirement",
+        "n": 31
+      },
+      {
+        "start": "Htscode",
+        "rel": "PART_OF",
+        "end": "Htscode",
+        "n": 28
+      },
+      {
+        "start": "Document",
+        "rel": "MENTIONS",
+        "end": "Regulation",
+        "n": 25
+      },
+      {
+        "start": "Product",
+        "rel": "REQUIRES",
+        "end": "Requirement",
+        "n": 18
+      },
+      {
+        "start": "Document",
+        "rel": "MENTIONS",
+        "end": "Country",
+        "n": 17
+      },
+      {
+        "start": "Htscode",
+        "rel": "SUBJECT_TO",
+        "end": "Costcomponent",
+        "n": 16
+      },
+      {
+        "start": "Costcomponent",
+        "rel": "PART_OF",
+        "end": "Costcomponent",
+        "n": 15
+      },
+      {
+        "start": "Regulation",
+        "rel": "REQUIRES",
+        "end": "Requirement",
+        "n": 12
+      },
+      {
+        "start": "Product",
+        "rel": "SUBJECT_TO",
+        "end": "Regulation",
+        "n": 11
+      },
+      {
+        "start": "Product",
+        "rel": "PART_OF",
+        "end": "Product",
+        "n": 9
+      },
+      {
+        "start": "Regulation",
+        "rel": "APPLIES_TO",
+        "end": "Product",
+        "n": 8
+      },
+      {
+        "start": "Product",
+        "rel": "SUBJECT_TO",
+        "end": "Costcomponent",
+        "n": 7
+      },
+      {
+        "start": "Regulation",
+        "rel": "APPLIES_TO",
+        "end": "Country",
+        "n": 3
+      },
+      {
+        "start": "Regulation",
+        "rel": "AFFECTS",
+        "end": "Costcomponent",
+        "n": 3
+      },
+      {
+        "start": "Htscode",
+        "rel": "PART_OF",
+        "end": "Regulation",
+        "n": 3
+      },
+      {
+        "start": "Product",
+        "rel": "SUBJECT_TO",
+        "end": "Requirement",
+        "n": 3
+      },
+      {
+        "start": "Costcomponent",
+        "rel": "APPLIES_TO",
+        "end": "Country",
+        "n": 2
+      },
+      {
+        "start": "Regulation",
+        "rel": "PART_OF",
+        "end": "Regulation",
+        "n": 2
+      },
+      {
+        "start": "Htscode",
+        "rel": "APPLIES_TO",
+        "end": "Product",
+        "n": 2
+      },
+      {
+        "start": "Requirement",
+        "rel": "AFFECTS",
+        "end": "Costcomponent",
+        "n": 1
+      },
+      {
+        "start": "Htscode",
+        "rel": "SUBJECT_TO",
+        "end": "Regulation",
+        "n": 1
+      },
+      {
+        "start": "Regulation",
+        "rel": "APPLIES_TO",
+        "end": "Htscode",
+        "n": 1
+      },
+      {
+        "start": "Requirement",
+        "rel": "APPLIES_TO",
+        "end": "Country",
+        "n": 1
+      },
+      {
+        "start": "Requirement",
+        "rel": "APPLIES_TO",
+        "end": "Product",
+        "n": 1
+      },
+      {
+        "start": "Regulation",
+        "rel": "AFFECTS",
+        "end": "Requirement",
+        "n": 1
+      },
+      {
+        "start": "Costcomponent",
+        "rel": "APPLIES_TO",
+        "end": "Product",
+        "n": 1
+      }
+    ],
+    "properties": {
+      "Order": [],
+      "Customer": [],
+      "__Entity__": [
+        {
+          "key": "id",
+          "filled": 184,
+          "total": 184,
+          "rate": 1.0
+        },
+        {
+          "key": "description",
+          "filled": 38,
+          "total": 184,
+          "rate": 0.207
+        },
+        {
+          "key": "level",
+          "filled": 13,
+          "total": 184,
+          "rate": 0.071
+        }
+      ],
+      "Product": [
+        {
+          "key": "id",
+          "filled": 72,
+          "total": 72,
+          "rate": 1.0
+        },
+        {
+          "key": "description",
+          "filled": 5,
+          "total": 72,
+          "rate": 0.069
+        }
+      ],
+      "Htscode": [
+        {
+          "key": "id",
+          "filled": 42,
+          "total": 42,
+          "rate": 1.0
+        },
+        {
+          "key": "description",
+          "filled": 19,
+          "total": 42,
+          "rate": 0.452
+        },
+        {
+          "key": "level",
+          "filled": 14,
+          "total": 42,
+          "rate": 0.333
+        }
+      ],
+      "CatalogProduct": [
+        {
+          "key": "id",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "name",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "sku",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "category",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "sub_category",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "price_usd",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "weight_kg",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "is_digital",
+          "filled": 40,
+          "total": 40,
+          "rate": 1.0
+        },
+        {
+          "key": "brand",
+          "filled": 36,
+          "total": 40,
+          "rate": 0.9
+        }
+      ],
+      "Country": [
+        {
+          "key": "id",
+          "filled": 32,
+          "total": 32,
+          "rate": 1.0
+        }
+      ],
+      "Requirement": [
+        {
+          "key": "id",
+          "filled": 27,
+          "total": 27,
+          "rate": 1.0
+        },
+        {
+          "key": "description",
+          "filled": 7,
+          "total": 27,
+          "rate": 0.259
+        }
+      ],
+      "Costcomponent": [
+        {
+          "key": "id",
+          "filled": 24,
+          "total": 24,
+          "rate": 1.0
+        },
+        {
+          "key": "description",
+          "filled": 4,
+          "total": 24,
+          "rate": 0.167
+        }
+      ],
+      "Regulation": [
+        {
+          "key": "id",
+          "filled": 18,
+          "total": 18,
+          "rate": 1.0
+        },
+        {
+          "key": "description",
+          "filled": 4,
+          "total": 18,
+          "rate": 0.222
+        }
+      ],
+      "Document": [
+        {
+          "key": "id",
+          "filled": 12,
+          "total": 12,
+          "rate": 1.0
+        },
+        {
+          "key": "text",
+          "filled": 12,
+          "total": 12,
+          "rate": 1.0
+        },
+        {
+          "key": "source",
+          "filled": 12,
+          "total": 12,
+          "rate": 1.0
+        }
+      ]
+    },
+    "samples": {
+      "Product": [
+        "Aluminum Product",
+        "Bamboo Cutting Board",
+        "Battery Pack",
+        "Brochure",
+        "Children'S Headgear",
+        "Cosmetic",
+        "External Drive",
+        "Furniture",
+        "Headgear",
+        "Input Unit",
+        "Knitted Beanie",
+        "Knitted Hat",
+        "Lithium Battery",
+        "Map",
+        "Oral Hygiene Preparation",
+        "Pet Bed",
+        "Printed Book",
+        "Sneaker",
+        "Sports Shoes And Rubber Sole Shoes",
+        "Steel Structure",
+        "Technical Manual",
+        "Toy",
+        "Wood Product",
+        "Woven Glove"
+      ],
+      "Htscode": [
+        "33",
+        "3304",
+        "3307",
+        "4203",
+        "4419",
+        "49",
+        "4905",
+        "6110",
+        "62",
+        "6203",
+        "6216",
+        "6302",
+        "6404",
+        "65",
+        "72",
+        "7323",
+        "8471",
+        "8471.60",
+        "85",
+        "94",
+        "9404",
+        "95",
+        "9506",
+        "9903.80"
+      ],
+      "Country": [
+        "Australia",
+        "Brazil",
+        "Canada",
+        "China",
+        "Egypt",
+        "France",
+        "India",
+        "Indonesia",
+        "Italy",
+        "Mexico",
+        "Netherlands",
+        "New Zealand",
+        "Norway",
+        "Philippines",
+        "Poland",
+        "Singapore",
+        "South Africa",
+        "South Korea",
+        "Sweden",
+        "Switzerland",
+        "Thailand",
+        "United Arab Emirates",
+        "United Kingdom",
+        "United States"
+      ],
+      "Requirement": [
+        "Binding Ruling",
+        "Children'S Product Certificate",
+        "Commercial Invoice",
+        "Country Of Origin Marking",
+        "Country Of Origin Marking Requirement",
+        "Dangerous Goods Packaging Instruction",
+        "English Labeling",
+        "Facility Registration",
+        "Fda Color Additive Approval",
+        "Fiber Content Labeling Requirement",
+        "Flammability Standard",
+        "Formaldehyde Emission Limit",
+        "Lead Content Limit",
+        "Packing List",
+        "Permanent Tracking Label",
+        "Phthalate Limit",
+        "Product Listing",
+        "Reporting And Recall Obligation",
+        "Responsible Person Designation",
+        "Safety Data Sheet",
+        "Safety Substantiation Record",
+        "Third-Party Testing",
+        "Tracking Label",
+        "Un38.3 Test"
+      ],
+      "Costcomponent": [
+        "Anti-Dumping Duty",
+        "Brokerage Fee",
+        "Cif Value",
+        "Column 1 General Duty",
+        "Countervailing Duty",
+        "Customs Duty",
+        "Demurrage Fee",
+        "Duty",
+        "Freight",
+        "Goods Value",
+        "Harbor Maintenance Fee",
+        "Inland Transport",
+        "Insurance",
+        "Landed Cost",
+        "Merchandise Processing Fee",
+        "Mfn Base Duty",
+        "Mfn Base Rate",
+        "Mfn Base Tariff",
+        "Mfn Duty",
+        "Mfn Tariff",
+        "Section 301 Additional Duty",
+        "Section 301 Duty",
+        "Section 301 Tariff",
+        "Tariff"
+      ],
+      "Regulation": [
+        "16 Cfr 1632",
+        "16 Cfr 1633",
+        "Astm F963",
+        "Class 9 Dangerous Goods",
+        "Consumer Product Safety Improvement Act",
+        "Cpsia",
+        "Florence Agreement",
+        "Ftc Fibre Content Labelling Rule",
+        "Ftc Footwear Labelling Requirement",
+        "Harmonized Tariff Schedule Of The United States",
+        "J-List",
+        "Lacey Act",
+        "Modernization Of Cosmetics Regulation Act",
+        "Section 232",
+        "Section 301",
+        "Trade Act Of 1974",
+        "Trade Expansion Act Of 1962",
+        "Tsca Title Vi"
+      ]
+    },
+    "relationships": [
+      {
+        "rel": "CONTAINS",
+        "n": 2511
+      },
+      {
+        "rel": "PLACED",
+        "n": 1001
+      },
+      {
+        "rel": "SHIPS_TO",
+        "n": 1001
+      },
+      {
+        "rel": "MENTIONS",
+        "n": 232
+      },
+      {
+        "rel": "CLASSIFIED_AS",
+        "n": 93
+      },
+      {
+        "rel": "PART_OF",
+        "n": 57
+      },
+      {
+        "rel": "SUBJECT_TO",
+        "n": 38
+      },
+      {
+        "rel": "REQUIRES",
+        "n": 30
+      },
+      {
+        "rel": "APPLIES_TO",
+        "n": 19
+      },
+      {
+        "rel": "AFFECTS",
+        "n": 5
+      }
+    ]
+  },
+  "authored": {
+    "nodes": {
+      "Customer": "下单的客户。**属于隔离数据**，生成式查询不得访问。",
+      "Order": "一笔订单。**属于隔离数据**，生成式查询不得访问。",
+      "CatalogProduct": "MySQL 商品目录里的**具体 SKU**（如 'Bamboo Cutting Board Set'）。**与 :Product 不是一回事** —— 见下。**是公开数据**：它是店铺在售的商品目录，不含任何客户信息，既有的 also_bought 模板（scope=public）本来就返回它的名称。",
+      "Product": "政策文档里的**通用品类**（如 'lithium battery'、'glove'）。它是法规讨论的对象，不是某个可购买的商品。**刻意与 :CatalogProduct 分开**：合并标签会让商品目录和分类学悄悄混在一起，两者之间的连接应当是显式可见的边。",
+      "Htscode": "美国海关税则编码。两位是「章」（如 '85'），四位及以上是具体品目（如 '8507.60'）。章节点带中文 description，具体编码大多没有。",
+      "Regulation": "一项法规或贸易措施（如 'Section 301'、'CPSIA'）。",
+      "Requirement": "清关或合规所需的具体证明（如 'UN38.3 Test'、'Safety Data Sheet'）。与关税无关：税率为零也可能因为缺这个而无法清关。",
+      "Costcomponent": "到岸成本的一个组成项（如 'Landed Cost'、'Mfn Base Duty'、'Section 301 Additional Duty'）。",
+      "Country": "国家。既是法规的适用对象，也是订单的收货地 —— **这两种含义不能混**，见 SHIPS_TO。",
+      "Document": "语料里的一篇源文档，用于溯源。**要引用它，返回 .source（文件名，如 'wood_furniture_zh.md'）**；它的 .id 是内容的 MD5 哈希，对人没有意义，不要返回。.text 是整篇原文，很长，也不要返回。",
+      "__Entity__": "抽取产物的统一副标签，不是业务概念。**用它可以把「模型抽的」和「代码建的」分开** —— 章节点和 :CatalogProduct 没有这个标签。"
+    },
+    "relationships": {
+      "PLACED": "客户下了这笔订单。隔离数据。",
+      "CONTAINS": "订单包含这个 SKU。隔离数据。",
+      "SHIPS_TO": "订单发往这个国家。**这是收货地，不是原产国。** Section 301 针对的是原产地，两者语义不同，**本图刻意没有把它们连起来** —— 尽管那样演示更好看。用它回答「哪些商品受 301 影响」会得到错误答案。隔离数据。",
+      "CLASSIFIED_AS": "归类到某个编码或品类。**两种来源要分清**：(:CatalogProduct)->(:Htscode) 是**品类级启发式**，边上带 method='category-heuristic' 与 precision='chapter'，只说明「该往哪里查」，**不构成报关归类**；(:Product)->(:Htscode) 来自文档抽取，是文档里明写的。",
+      "PART_OF": "从属关系，**用在四处，别漏掉第四种**：① 具体编码从属于章（8507.60 PART_OF 85）；② 一个费用项是另一个费用项的组成部分（Customs Duty PART_OF Landed Cost）；③ 一条法规从属于其上位法（Section 301 PART_OF Trade Act Of 1974）；④ **品类层级：一个具体品类从属于一个更宽的品类**（Lithium-Ion Battery PART_OF Lithium Battery、Glove PART_OF Leather Article）。问「X 有哪些种类 / 分几类」要走第四种，写 (sub:Product)-[:PART_OF]->(parent:Product)，**不是 CLASSIFIED_AS**。",
+      "SUBJECT_TO": "受某项法规约束、或需缴纳某项费用。**方向与起点都不固定** —— 抽取器在不同文档里写出过 (:Product)->(:Costcomponent)、(:Htscode)->(:Costcomponent)、(:Product)->(:Regulation) 等多种形状，查询时不要假定只有一种。",
+      "REQUIRES": "需要提供某项证明或满足某项要求。",
+      "APPLIES_TO": "适用于。**一条只对特定国家生效的费用或法规，把 APPLIES_TO 挂在自己身上**，直接写 (candidate)-[:APPLIES_TO]->(:Country)。中间没有「原因节点」，加一跳会返回空。",
+      "AFFECTS": "**一个值被用于计算另一个值**（如 Cif Value AFFECTS Customs Duty）。**它不表示「受其影响」** —— 这是最容易选错的一条边。问「X 变化会影响什么」时，数据实际上用的是 PART_OF 加 APPLIES_TO，不是 AFFECTS。全图只有很少几条 AFFECTS。",
+      "MENTIONS": "某篇文档提到了某个实体。**这是溯源边，不是知识本身** —— 它回答「这条结论出自哪篇文档」，不参与业务推理。"
+    },
+    "isolated_labels": [
+      "Customer",
+      "Order"
+    ]
+  },
+  "gaps": {
+    "labels_without_meaning": [],
+    "rels_without_meaning": [],
+    "meaning_without_data": []
+  }
+}

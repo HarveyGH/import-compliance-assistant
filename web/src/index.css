@@ -1,0 +1,72 @@
+/* Global styles: apply to the whole page.
+   Every color the site uses is defined once here, as a CSS variable.
+   The rest of the CSS only says var(--name), never a color code. */
+:root {
+  --bg: #f3f4f6; /* page background */
+  --surface: #ffffff; /* cards, sidebar, nav bar */
+  --surface-muted: #f9fafb; /* table header, trace panel */
+  --hover: #f3f4f6; /* background under the mouse */
+  --border: #e5e7eb;
+  --border-strong: #d1d5db; /* buttons and form fields */
+  --text: #1f2937;
+  --text-strong: #111827; /* big numbers */
+  --muted: #6b7280; /* secondary text */
+  --faint: #9ca3af; /* hints */
+  --accent: #2563eb; /* the blue: user bubbles, bars */
+  --accent-soft: #dbeafe; /* light blue: selected items, bar track */
+  --accent-text: #1d4ed8; /* blue text and links */
+  --selected-row: #eff6ff;
+  --danger: #b91c1c; /* errors, scores below full marks */
+  --tag-bg: #e0e7ff;
+  --tag-text: #3730a3;
+  --note-bg: #fef3c7; /* the yellow demo-mode note */
+  --note-border: #fcd34d;
+  --note-text: #92400e;
+  --ok: #15803d; /* status: working */
+  --off: #9ca3af; /* status: not available */
+
+  color-scheme: light; /* tells the browser to draw scrollbars and form fields light */
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Dark mode: when the computer is set to dark, only the variable values change.
+   No other rule in the site needs to know about dark mode. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111318;
+    --surface: #1b1e25;
+    --surface-muted: #161920;
+    --hover: #252933;
+    --border: #2e323c;
+    --border-strong: #3f4451;
+    --text: #e5e7eb;
+    --text-strong: #f9fafb;
+    --muted: #9ca3af;
+    --faint: #6b7280;
+    --accent: #3b82f6;
+    --accent-soft: #1e3a5f;
+    --accent-text: #93c5fd;
+    --selected-row: #1e293b;
+    --danger: #f87171;
+    --tag-bg: #312e81;
+    --tag-text: #c7d2fe;
+    --note-bg: #3a2e0b;
+    --note-border: #854d0e;
+    --note-text: #fde68a;
+    --ok: #4ade80;
+    --off: #6b7280;
+
+    color-scheme: dark;
+  }
+}
+
+/* Browsers add a default margin around the page; remove it */
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--accent-text);
+}
