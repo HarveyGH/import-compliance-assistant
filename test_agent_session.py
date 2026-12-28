@@ -288,3 +288,5 @@ async def run():
 
 asyncio.run(run())
 print("\nALL PASSED" if not FAILS else f"\n{len(FAILS)} FAILED: {FAILS}")
+# A non-zero exit code makes the failure visible to CI (GitHub Actions).
+raise SystemExit(1 if FAILS else 0)

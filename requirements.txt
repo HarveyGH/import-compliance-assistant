@@ -3,6 +3,7 @@
 fastapi
 uvicorn
 flask
+python-dotenv
 requests
 mysql-connector-python
 PyJWT

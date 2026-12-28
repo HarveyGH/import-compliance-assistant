@@ -1,5 +1,7 @@
 # Import Compliance Assistant
 
+[![tests](https://github.com/HarveyGH/import-compliance-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/HarveyGH/import-compliance-assistant/actions/workflows/tests.yml)
+
 AI assistant for U.S. import compliance in e-commerce: local LLM + MCP tools + GraphRAG,
 with a React/FastAPI web app, role-based access and per-customer data isolation.
 
@@ -81,6 +83,10 @@ start_all.bat
 `python -m api.set_password <email>`; the developer password is `WEB_DEV_PASSWORD` in `.env`.
 
 ## Tests
+
+Every push runs the offline tests on GitHub Actions ([workflow](.github/workflows/tests.yml)): the back end,
+the agent (sessions, classification, routing, memory, graph guard) and the front end (lint, tests, build).
+They need no model, database or MCP server. Locally:
 
 ```bat
 python -m pytest api -q          :: web back end
