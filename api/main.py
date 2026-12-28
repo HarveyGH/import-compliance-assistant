@@ -11,12 +11,14 @@ The web back end for the Import Compliance Assistant.
   GET  /api/eval            all evaluation data (developer only)
   GET  /api/customers       customers to "ask as" (developer only)
   POST /api/ask             ask the real system a question (live mode)
+  POST /api/ask/stream      the same, with the answer's words sent as they are written (SSE)
 
 Run from the project root:
     python -m uvicorn api.main:app --reload --port 8001
 Interactive docs: http://127.0.0.1:8001/docs
 """
 
+import asyncio
 import hmac
 import json
 import time
@@ -24,6 +26,7 @@ from datetime import datetime, timezone
 
 import mysql.connector
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import db, evaldata, live
@@ -31,7 +34,7 @@ from .config import DEVELOPER_PASSWORD, USING_DEFAULT_SECRETS
 from .passwords import DUMMY_HASH, verify_password
 from .security import User, create_token, get_current_user, require_developer
 
-app = FastAPI(title="Import Compliance Assistant API", version="0.5.0")
+app = FastAPI(title="Import Compliance Assistant API", version="0.6.0")
 
 if USING_DEFAULT_SECRETS:
     print("[api] Using the development JWT secret / developer password. Fine for this computer only.")
@@ -162,37 +165,26 @@ def customers(user: User = Depends(require_developer)) -> list[dict]:
     ]
 
 
-@app.post("/api/ask")
-async def ask(body: AskRequest, user: User = Depends(get_current_user)) -> AskResult:
-    """
-    Ask the real system (agent.py through MCP and the local model).
+SYSTEM_DOWN = "The question-answering system is not running. Start Ollama and the MCP server (start_all.bat)."
+DATABASE_DOWN = "Database not reachable. Is MySQL running?"
 
+
+def _ask_as_whom(body: AskRequest, user: User) -> int:
+    """
     Whose data the answer may use is decided by the token, never by the request:
     a customer always asks as themselves, even if they send another customerId.
     The developer must pick a customer, because the MCP server only answers
-    for a customer. Only the developer receives the execution trace.
+    for a customer.
     """
     if user.role == "developer":
         if body.customerId is None:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose a customer to ask as.")
-        customer_id = body.customerId
-    else:
-        customer_id = user.customerId
+        return body.customerId
+    return user.customerId
 
-    started = time.perf_counter()
-    try:
-        reply = await live.ask_as(customer_id, body.question.strip())
-    except live.CustomerNotFound:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No customer {customer_id}.")
-    except live.SystemUnavailable as e:
-        print(f"[api] live system unavailable: {e}")
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "The question-answering system is not running. Start Ollama and the MCP server (run_system.bat).",
-        )
-    except mysql.connector.Error:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Database not reachable. Is MySQL running?")
 
+def _result(reply, user: User, customer_id: int, started: float) -> AskResult:
+    """Only the developer receives the label (error details), the trace and the timing."""
     if user.role != "developer":
         return AskResult(answer=reply.text)
     return AskResult(
@@ -202,4 +194,80 @@ async def ask(body: AskRequest, user: User = Depends(get_current_user)) -> AskRe
         trace=json.loads(json.dumps(reply.trace, ensure_ascii=False, default=str)),
         askedAs=customer_id,
         seconds=round(time.perf_counter() - started, 1),
+    )
+
+
+@app.post("/api/ask")
+async def ask(body: AskRequest, user: User = Depends(get_current_user)) -> AskResult:
+    """Ask the real system (agent.py through MCP and the local model); one answer at the end."""
+    customer_id = _ask_as_whom(body, user)
+    started = time.perf_counter()
+    try:
+        reply = await live.ask_as(customer_id, body.question.strip())
+    except live.CustomerNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No customer {customer_id}.")
+    except live.SystemUnavailable as e:
+        print(f"[api] live system unavailable: {e}")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, SYSTEM_DOWN)
+    except mysql.connector.Error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, DATABASE_DOWN)
+    return _result(reply, user, customer_id, started)
+
+
+def _sse(event: str, data: dict) -> str:
+    """One Server-Sent Event: a name, one line of JSON, and a blank line to end it."""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@app.post("/api/ask/stream")
+async def ask_stream(body: AskRequest, user: User = Depends(get_current_user)) -> StreamingResponse:
+    """
+    Like /api/ask, but the answer arrives while the model writes it, as
+    Server-Sent Events (text/event-stream):
+
+      event: token  data: {"text": "..."}        some more words of the answer
+      event: done   data: {same as /api/ask}     the whole answer (+ trace for the developer)
+      event: error  data: {"status": 503, "detail": "..."}
+
+    Login, the 422 / 400 checks and "who may ask as whom" happen before the
+    stream starts, so those still come back as ordinary HTTP errors. Problems
+    found later (no such customer, system down) arrive as an error event,
+    because the 200 status has already been sent by then.
+    """
+    customer_id = _ask_as_whom(body, user)
+    question = body.question.strip()
+    queue: asyncio.Queue = asyncio.Queue()
+
+    async def answer() -> None:
+        # Runs as its own task; the model's words are put in the queue as they come.
+        started = time.perf_counter()
+        try:
+            reply = await live.ask_as(customer_id, question, on_token=lambda text: queue.put_nowait(("token", {"text": text})))
+            queue.put_nowait(("done", _result(reply, user, customer_id, started).model_dump()))
+        except live.CustomerNotFound:
+            queue.put_nowait(("error", {"status": 404, "detail": f"No customer {customer_id}."}))
+        except live.SystemUnavailable as e:
+            print(f"[api] live system unavailable: {e}")
+            queue.put_nowait(("error", {"status": 503, "detail": SYSTEM_DOWN}))
+        except mysql.connector.Error:
+            queue.put_nowait(("error", {"status": 503, "detail": DATABASE_DOWN}))
+        except Exception as e:  # never leave the browser waiting for an event that will not come
+            print(f"[api] stream failed: {e!r}")
+            queue.put_nowait(("error", {"status": 500, "detail": "Something went wrong. Please try again."}))
+        finally:
+            queue.put_nowait(None)  # end of the stream
+
+    async def events():
+        # Keep a reference: if the browser goes away, the answer still finishes
+        # (it holds the session lock, and its memory step should run).
+        task = asyncio.create_task(answer())
+        while (item := await queue.get()) is not None:
+            kind, data = item
+            yield _sse(kind, data)
+        await task
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},  # no caching or buffering on the way
     )

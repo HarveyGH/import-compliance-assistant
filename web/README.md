@@ -34,8 +34,9 @@ end, which decides **whose** data it may use from the login token, never from th
 
 ## Features
 
-- **Live chat.** Type a question, or click a recorded one to put it in the box. A "Thinking…"
-  bubble shows while the local model works (answers take a few seconds to about a minute).
+- **Live chat, streamed.** Type a question, or click a recorded one to put it in the box. The
+  answer appears word by word while the local model writes it (Server-Sent Events), instead of
+  all at once after up to a minute; a "Thinking…" bubble covers the tool calls before that.
   Follow-ups keep their context per user: ask a tariff, then "what if the value is 2000?".
   The sidebar lists **your questions** in this conversation; click one to jump back to it.
 - **Execution trace (developer only).** Under each answer: the route the system took (fast
@@ -71,6 +72,7 @@ FastAPI service in `api/` (port 8001; the Vite dev server forwards `/api` to it)
 | `GET /api/eval` | developer | all evaluation data |
 | `GET /api/customers` | developer | the "ask as" menu (ids and names, no emails) |
 | `POST /api/ask` | logged in | ask the real system; the trace is returned to the developer only |
+| `POST /api/ask/stream` | logged in | the same, streamed as Server-Sent Events: `token` events while the model writes, then `done` (the whole answer, plus the trace for the developer) or `error` |
 
 Security decisions:
 
@@ -130,7 +132,8 @@ The public site contains only the 40 document questions (88% correctness).
   descriptions would add a second source of candidates. Wooden chairs went once to 9403
   (other furniture) instead of 9401 (seats).
 - **Speed**: the local model writes long answers at ~23 tokens/s, so some take up to a minute.
-  Streaming the answer (Server-Sent Events) would make that easier to wait for.
+  Streaming shows the words as they come, but the total time is the same; answers from the
+  ReAct fallback (questions no fast path covers) are not streamed.
 - **Duty rates are MFN base rates**; additional duties such as Section 301 are mentioned but
   not computed.
 - Sessions live in the back end's memory: restarting it clears the conversation context
@@ -170,14 +173,14 @@ Logins: customers use their email and a password set with
 ## Tests
 
 ```bash
-# front end (in web/): 24 tests
+# front end (in web/): 26 tests
 npm test -- --run
 
-# back end (project root): 33 tests
+# back end (project root): 37 tests
 python -m pytest api -q
 
 # the agent, offline with fake models and tools (project root)
-python test_agent_session.py   # ask(), per-user sessions, concurrency, token renewal
+python test_agent_session.py   # ask(), per-user sessions, concurrency, token renewal, streaming
 python test_hts_classify.py    # grounded classification, snapshot, fallbacks
 ```
 

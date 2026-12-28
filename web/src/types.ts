@@ -9,6 +9,7 @@ export type Message = {
   caseId?: string // optional: the question an answer came from, for the execution trace
   live?: LiveAnswer // optional: a live answer from the back end (developer: with its trace)
   pending?: boolean // optional: waiting for the live answer
+  streaming?: boolean // optional: the live answer is still being written (words arriving)
   failed?: boolean // optional: the live request failed; text holds the reason
   asked?: boolean // optional: a question the user asked in live mode (listed under "Your questions")
 }

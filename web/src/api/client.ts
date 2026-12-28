@@ -12,7 +12,7 @@ export class ApiError extends Error {
 // Turn any non-OK answer into an ApiError carrying the back end's own message
 // (FastAPI puts it in "detail"). An error answer may not be JSON, so a failed
 // parse just means "no message".
-async function readAnswer<T>(response: Response): Promise<T> {
+export async function readAnswer<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => null)
   if (!response.ok) {
     const detail = data?.detail

@@ -32,6 +32,7 @@ import ast
 import json
 import time
 import asyncio
+import contextvars
 import settings
 from dataclasses import dataclass
 from typing import Optional
@@ -977,6 +978,43 @@ DOC_PHRASE_PROMPT = (
 # the web back end (api/) can share it. main() still prints exactly what it
 # printed before.
 
+# ---------------------------------------------------------------------------
+# Streaming (lesson 23): the words of the final answer, as the model writes them
+# ---------------------------------------------------------------------------
+# Where to send them. A ContextVar, like turn_trace: each asyncio task (each web
+# request) has its own, so two users' words never mix. None = nobody listens,
+# and the answer is produced in one piece exactly as before.
+_token_sink = contextvars.ContextVar("token_sink", default=None)
+
+
+class _Phrased:
+    """The streamed answer in the shape the callers expect from llm.ainvoke(): .content."""
+
+    def __init__(self, content: str):
+        self.content = content
+
+
+async def phrase(llm, messages, lead=""):
+    """
+    Let the model write the final answer. Used only for the answers a user reads
+    (the "phrase" calls); internal steps such as classification still use
+    llm.ainvoke() and are never shown while they are being written.
+    `lead` is streamed first but is not part of .content: the caller adds it itself.
+    """
+    sink = _token_sink.get()
+    if sink is None:
+        return await llm.ainvoke(messages)
+    if lead:
+        sink(lead)   # text the caller puts before the answer, so the stream matches the final answer
+    parts = []
+    async for chunk in llm.astream(messages):
+        text = chunk.content if isinstance(chunk.content, str) else ""
+        if text:
+            parts.append(text)
+            sink(text)
+    return _Phrased("".join(parts))
+
+
 @dataclass
 class Reply:
     """One answer. main() prints it as "\n<label>: <text>\n"."""
@@ -1200,7 +1238,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         "(value + duty + shipping + insurance)."},
         ]
         try:
-            resp = await llm.ainvoke(phrase_messages)
+            resp = await phrase(llm, phrase_messages)
             return Reply(f"{resp.content}")
         except Exception as e:
             return Reply(f"抱歉，处理追问时出错：{e}")
@@ -1244,7 +1282,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{json.dumps(data, ensure_ascii=False)}"},
         ]
         try:
-            resp = await llm.ainvoke(phrase_messages)
+            resp = await phrase(llm, phrase_messages)
             return Reply(f"{resp.content}")
         except Exception as e:
             return Reply(f"{data['rows']}", label=f"Assistant (raw, LLM error: {e})")
@@ -1289,7 +1327,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{json.dumps(data, ensure_ascii=False)}"},
         ]
         try:
-            resp = await llm.ainvoke(phrase_messages)
+            resp = await phrase(llm, phrase_messages)
             return Reply(f"{resp.content}")
         except Exception as e:
             return Reply(f"{data['rows']}", label=f"Assistant (raw, LLM error: {e})")
@@ -1322,7 +1360,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{context}"},
         ]
         try:
-            resp = await llm.ainvoke(phrase_messages)
+            resp = await phrase(llm, phrase_messages)
             return Reply(f"{resp.content}")
         except Exception as e:
             # DEBUG: was silently swallowed before; now shows the real cause
@@ -1420,7 +1458,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{json.dumps(payload, ensure_ascii=False)}"},
         ]
         try:
-            resp = await llm.ainvoke(phrase_messages)
+            resp = await phrase(llm, phrase_messages)
             return Reply(f"{resp.content}")
         except Exception:
             return Reply(f"{payload}", label=f"Assistant (raw)")
@@ -1464,7 +1502,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
         own = ("（以下是您本人账户的订单信息）" if turn_lang == "zh"
                else "(These are the orders on your own account.)")
         try:
-            resp = await llm.ainvoke(phrase_messages)
+            resp = await phrase(llm, phrase_messages, lead=f"{own}\n")
             return Reply(f"{own}\n{resp.content}")
         except Exception as e:
             # The model could not phrase it: show the data in plain lines
@@ -1527,7 +1565,7 @@ async def finish_turn(s: Session, turn: Turn) -> None:
 # ---------------------------------------------------------------------------
 # Entry points for programs (the web back end): ask() and SessionPool
 # ---------------------------------------------------------------------------
-async def ask(s: Session, question: str) -> Reply:
+async def ask(s: Session, question: str, on_token=None) -> Reply:
     """
     Answer one question for a program instead of a terminal. Compared with
     main()'s loop:
@@ -1537,15 +1575,22 @@ async def ask(s: Session, question: str) -> Reply:
       - the memory step runs in the background after the answer, so the
         caller does not wait for it; it holds the session lock, so the
         user's next question waits until it has finished.
+    on_token(text), if given, receives the final answer's words while the
+    model writes them (the web streams them to the browser). The returned
+    Reply still holds the whole answer: it may add text around the model's
+    words (such as "These are the orders on your own account").
     """
     async with s.lock:
         turn = Turn(question, collect_trace=True)
+        listening = _token_sink.set(on_token)
         try:
             reply = await answer_turn(s, turn)
         except Exception as e:
             sorry = ("抱歉，系统出错了，请稍后再试。" if s.turn_lang == "zh"
                      else "Sorry, something went wrong. Please try again.")
             reply = Reply(sorry, label=f"Assistant (error: {e!r})")
+        finally:
+            _token_sink.reset(listening)   # the memory step below must not stream
         reply.trace = turn_trace.flush()
         # Started while we hold the lock, so it runs right after we release it,
         # before any later question of this session can take the lock.

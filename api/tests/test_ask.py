@@ -1,4 +1,4 @@
-"""POST /api/ask and GET /api/customers.
+"""POST /api/ask, POST /api/ask/stream and GET /api/customers.
 
 The real system (agent.py, MCP, the model) is replaced by a fake ask_as(),
 so these tests check only the web rules: who may ask as whom, and who
@@ -24,12 +24,15 @@ def asked(monkeypatch):
     """Replace the real system. Returns the list of (customer_id, question) it was asked."""
     calls = []
 
-    async def fake_ask_as(customer_id, question):
+    async def fake_ask_as(customer_id, question, on_token=None):
         calls.append((customer_id, question))
         if customer_id == 404:
             raise live.CustomerNotFound(customer_id)
         if customer_id == 503:
             raise live.SystemUnavailable("connection refused")
+        if on_token:  # the words, as the model would write them
+            for word in ["answer ", "for ", str(customer_id)]:
+                on_token(word)
         return FakeReply(
             text=f"answer for {customer_id}",
             label="Assistant (LLM error: boom)",
@@ -98,7 +101,58 @@ def test_unknown_customer_is_404(client, developer_headers, asked):
 def test_system_not_running_is_503(client, developer_headers, asked):
     response = client.post("/api/ask", json={"question": "q", "customerId": 503}, headers=developer_headers)
     assert response.status_code == 503
-    assert "run_system.bat" in response.json()["detail"]
+    assert "start_all.bat" in response.json()["detail"]
+
+
+# ---------- the streamed answer (lesson 23) ----------
+def stream_events(response) -> list[tuple[str, dict]]:
+    """Read a text/event-stream body into (event, data) pairs."""
+    import json
+
+    events = []
+    for block in response.text.split("\n\n"):
+        if not block.strip():
+            continue
+        fields = dict(line.split(": ", 1) for line in block.splitlines())
+        events.append((fields["event"], json.loads(fields["data"])))
+    return events
+
+
+def test_a_customer_streams_their_own_answer_without_trace(client, customer22_headers, asked):
+    response = client.post("/api/ask/stream", json={"question": "orders", "customerId": 39}, headers=customer22_headers)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = stream_events(response)
+    assert asked == [(22, "orders")]  # the token decides, as in /api/ask
+    words = [data["text"] for kind, data in events if kind == "token"]
+    assert "".join(words) == "answer for 22"
+    kind, done = events[-1]
+    assert kind == "done"
+    assert done["answer"] == "answer for 22"
+    assert done["trace"] is None and done["label"] is None
+
+
+def test_the_developer_streams_and_gets_the_trace_at_the_end(client, developer_headers, asked):
+    events = stream_events(client.post("/api/ask/stream", json={"question": "q", "customerId": 39}, headers=developer_headers))
+    assert [kind for kind, _ in events] == ["token", "token", "token", "done"]
+    done = events[-1][1]
+    assert done["askedAs"] == 39
+    assert done["trace"]["tool_calls"] == [{"name": "get_customer_orders"}]
+
+
+def test_stream_checks_happen_before_it_starts(client, customer22_headers, developer_headers, asked):
+    assert client.post("/api/ask/stream", json={"question": "q"}).status_code == 401
+    assert client.post("/api/ask/stream", json={"question": ""}, headers=customer22_headers).status_code == 422
+    assert client.post("/api/ask/stream", json={"question": "q"}, headers=developer_headers).status_code == 400
+    assert asked == []
+
+
+def test_later_problems_arrive_as_an_error_event(client, developer_headers, asked):
+    down = stream_events(client.post("/api/ask/stream", json={"question": "q", "customerId": 503}, headers=developer_headers))
+    assert down == [("error", {"status": 503, "detail": down[0][1]["detail"]})]
+    assert "start_all.bat" in down[0][1]["detail"]
+    missing = stream_events(client.post("/api/ask/stream", json={"question": "q", "customerId": 404}, headers=developer_headers))
+    assert missing[0][0] == "error" and missing[0][1]["status"] == 404
 
 
 # ---------- the "ask as" menu ----------
@@ -125,7 +179,7 @@ def test_ask_as_uses_one_session_per_customer_with_their_own_mcp_token(monkeypat
             started.append((token, user_info["customer_id"]))
             return self.sessions.setdefault(user_info["customer_id"], object())
 
-    async def fake_ask(session, question):
+    async def fake_ask(session, question, on_token=None):
         return FakeReply(text=question)
 
     fake_agent = types.SimpleNamespace(SessionPool=FakePool, ask=fake_ask)

@@ -41,10 +41,11 @@ def _get_pool():
     return _pool
 
 
-async def ask_as(customer_id: int, question: str):
+async def ask_as(customer_id: int, question: str, on_token=None):
     """
     Answer one question as this customer and return agent.Reply
     (text, label, trace). Raises CustomerNotFound or SystemUnavailable.
+    on_token(text), if given, receives the answer's words while they are written.
     """
     # mysql.connector is blocking; run it in a worker thread so other requests keep moving.
     user_info = await asyncio.to_thread(db.find_customer_by_id, customer_id)
@@ -60,7 +61,7 @@ async def ask_as(customer_id: int, question: str):
     except Exception as e:  # connection refused, an ExceptionGroup from the MCP client, ...
         raise SystemUnavailable(repr(e)) from e
     # ask() never raises: any error inside a turn comes back as a polite Reply.
-    return await agent.ask(session, question)
+    return await agent.ask(session, question, on_token=on_token)
 
 
 def forget(customer_id: int) -> None:

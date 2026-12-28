@@ -59,6 +59,15 @@ class FakeLLM:
             return Msg('{"hts_number": "9506.91.00", "clarify": null}')
         return Msg("phrased answer")
 
+    async def astream(self, messages):
+        """Streaming: the same final answer, a few words at a time."""
+        STREAMED.append(1)
+        for word in ["phrased ", "answer"]:
+            await asyncio.sleep(0.01)   # lets another task run between words
+            yield Msg(word)
+
+
+STREAMED = []        # one entry per streamed model call
 
 EVENTS = []          # (event, tool, question) in the order they happened
 
@@ -276,12 +285,44 @@ def test_plain_order_text():
     check("no orders", agent.plain_order_text({"orders": []}, None) == "No orders found.")
 
 
+async def test_streaming():
+    print("=== 13. streaming: the answer's words arrive while it is written ===")
+    STREAMED.clear()
+    s = make_session(1)
+    reply = await agent.ask(s, "我的订单")
+    await s.memory_task
+    check("without a listener nothing is streamed", STREAMED == [], STREAMED)
+
+    words = []
+    reply = await agent.ask(s, "What are my orders?", on_token=words.append)
+    n = len(words)
+    await s.memory_task
+    check("the words were streamed", len(words) >= 3 and STREAMED, words)
+    check("streamed words = the final answer (prefix included)", "".join(words) == reply.text, words)
+    check("the prefix comes first", words[0].startswith("(These are the orders"), words[:1])
+    check("the memory step after the answer does not stream", len(words) == n)
+
+    words = []
+    reply = await agent.ask(s, "瑜伽垫的关税是多少", on_token=words.append)
+    await s.memory_task
+    check("classification steps are not streamed, only the answer",
+          "".join(words) == reply.text and "hts_number" not in "".join(words), words)
+
+    a, b = make_session(1, delay=0.01), make_session(2, delay=0.01)
+    wa, wb = [], []
+    ra, rb = await asyncio.gather(agent.ask(a, "What are my orders?", on_token=wa.append),
+                                  agent.ask(b, "我的订单", on_token=wb.append))
+    await asyncio.gather(a.memory_task, b.memory_task)
+    check("two users at once: each gets only their own words",
+          "".join(wa) == ra.text and "".join(wb) == rb.text, (wa, wb))
+
+
 async def run():
     for t in [test_trace_comes_back, test_refusal_trace, test_react_error_is_a_reply,
               test_unexpected_error_is_a_reply, test_sessions_are_separate,
               test_concurrent_users_traces_do_not_mix, test_one_session_one_question_at_a_time,
               test_memory_after_answer, test_pool, test_pool_renews_old_sessions,
-              test_english_followups]:
+              test_english_followups, test_streaming]:
         await t()
     test_plain_order_text()
 

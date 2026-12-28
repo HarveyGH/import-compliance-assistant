@@ -13,7 +13,7 @@ export function askedQuestions(messages: Message[]): AskedQuestion[] {
   return messages.flatMap((m, i) => {
     if (m.role !== 'user' || !m.asked) return []
     const answer = messages[i + 1] // a question and its answer are always added together
-    const status = answer?.pending ? 'waiting' : answer?.failed ? 'failed' : 'answered'
+    const status = answer?.pending || answer?.streaming ? 'waiting' : answer?.failed ? 'failed' : 'answered'
     return [{ id: m.id, text: m.text, status }]
   })
 }

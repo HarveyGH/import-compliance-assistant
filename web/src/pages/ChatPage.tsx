@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { askQuestion } from '../api/ask'
+import { askQuestionStream } from '../api/ask'
 import { ApiError } from '../api/client'
 import { describeUser } from '../auth/describeUser'
 import { useAuth } from '../auth/useAuth'
@@ -79,7 +79,7 @@ function ChatPage() {
     ])
   }
 
-  // Live mode: send the question, show "thinking", then replace it with the answer.
+  // Live mode: send the question, show "thinking", then the answer as it is written.
   async function handleAsk(question: string) {
     if (!token) return
     // Ids are taken before setMessages: an updater function may run twice
@@ -96,17 +96,20 @@ function ChatPage() {
 
     // Only this one message changes; every other message stays as it was.
     const update = (changes: Partial<Message>) =>
-      setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, ...changes, pending: false } : m)))
+      setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, ...changes } : m)))
 
     try {
-      const result = await askQuestion(token, question, isDeveloper ? (askAsId ?? undefined) : undefined)
-      update({ text: result.answer, live: result })
+      const result = await askQuestionStream(token, question, isDeveloper ? (askAsId ?? undefined) : undefined, (soFar) =>
+        update({ text: soFar, pending: false, streaming: true }),
+      )
+      // The complete answer replaces the streamed words (the system may add text around them).
+      update({ text: result.answer, live: result, pending: false, streaming: false })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         logout() // the login expired: RequireAuth sends the user to the login page
         return
       }
-      update({ text: err instanceof Error ? err.message : String(err), failed: true })
+      update({ text: err instanceof Error ? err.message : String(err), failed: true, pending: false, streaming: false })
     } finally {
       setBusy(false)
     }
@@ -214,7 +217,7 @@ function ChatPage() {
               id={`message-${message.id}`}
               className={[message.pending && 'pending', message.id === jumpedId && 'jumped'].filter(Boolean).join(' ') || undefined}
             >
-              <ChatMessage role={message.role} text={message.text} failed={message.failed} />
+              <ChatMessage role={message.role} text={message.text} failed={message.failed} streaming={message.streaming} />
               {isDeveloper && item && <TracePanel item={item} />}
               {isDeveloper && message.live && <LiveTracePanel live={message.live} />}
             </div>
