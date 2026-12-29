@@ -10,7 +10,10 @@ import ChatPage from './ChatPage'
 const fakeData: EvalData = {
   judge: 'test-judge',
   public: false,
-  cases: [fakeCase({ id: 'a001', question: 'What is BMS?', answer: 'Battery Management System' })],
+  cases: [
+    fakeCase({ id: 'a001', question: 'What is BMS?', answer: 'Battery Management System' }),
+    fakeCase({ id: 'a002', question: '电池管理系统的缩写是什么？', lang: 'zh', answer: 'BMS' }),
+  ],
 }
 
 // Draw the chat page as if this user were logged in.
@@ -42,6 +45,21 @@ describe('ChatPage', () => {
 
     expect(screen.getByText('Battery Management System')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /execution trace/i })).toBeInTheDocument()
+  })
+
+  it('lists English questions first, Chinese ones one click away', async () => {
+    renderAs({ role: 'developer' })
+
+    expect(await screen.findByText('What is BMS?')).toBeInTheDocument()
+    expect(screen.queryByText('电池管理系统的缩写是什么？')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: '中文' }))
+    expect(screen.getByText('电池管理系统的缩写是什么？')).toBeInTheDocument()
+    expect(screen.queryByText('What is BMS?')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(screen.getByText('What is BMS?')).toBeInTheDocument()
+    expect(screen.getByText('电池管理系统的缩写是什么？')).toBeInTheDocument()
   })
 
   it('does not show a customer the execution trace', async () => {

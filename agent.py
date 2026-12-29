@@ -963,7 +963,7 @@ DOC_PHRASE_PROMPT = (
     "You are a policy assistant. Answer the user's question in the SAME "
     "LANGUAGE as the question, using ONLY the retrieved document excerpts "
     "provided. Do not invent facts beyond them. Cite the source document "
-    "name(s) you relied on (e.g. 来源：section301_zh.md). If the excerpts do "
+    "name(s) you relied on, in the form the user message asks for. If the excerpts do "
     "not contain the answer, say you couldn't find it in the documents "
     "rather than guessing."
 )
@@ -985,6 +985,31 @@ DOC_PHRASE_PROMPT = (
 # request) has its own, so two users' words never mix. None = nobody listens,
 # and the answer is produced in one piece exactly as before.
 _token_sink = contextvars.ContextVar("token_sink", default=None)
+
+
+def in_language(messages, lang):
+    """
+    Add the answer-language rule to a final-answer prompt (lesson 24).
+
+    The prompts already said "answer in the same language as the question", yet
+    on English questions the model still wrote "(来源：x.md)" after the answer
+    (the prompt's own example) and answered in Chinese when the retrieved
+    document was Chinese. So the rule is now stated per turn, in the user
+    message the model reads last, with the citation word to use.
+    """
+    if lang == "zh":
+        rule = ("回答语言：中文。即使资料或数据是英文，也请全部用中文回答。"
+                "引用文档时写作（来源：文件名）。")
+    else:
+        rule = ("Answer language: English. Write the entire answer in English, even when "
+                "the excerpts or data are in Chinese: translate what you use. "
+                "When you cite a document, write (Source: file_name).")
+    out = [dict(m) for m in messages]
+    for m in reversed(out):
+        if m.get("role") == "user":
+            m["content"] = f"{m['content']}\n\n{rule}"
+            break
+    return out
 
 
 class _Phrased:
@@ -1158,6 +1183,10 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
 
     q = turn.question
     turn_lang = s.turn_lang = memory.detect_lang(q)
+
+    def say(zh: str, en: str) -> str:
+        """A fixed reply in the language of this question."""
+        return zh if turn_lang == "zh" else en
     turn_trace.start(q, user_info, collect=turn.collect_trace)
 
     if not memory.has_question(q):
@@ -1177,8 +1206,8 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
     ref_status, ref_value = subject_memory.resolve(q, subject)
     if ref_status == "ambiguous":
         names = "\n".join(f"  · {p}" for p in ref_value)
-        return Reply(f"上一轮提到了几个商品，"
-              f"请问您指的是哪一个？\n{names}")
+        return Reply(say(f"上一轮提到了几个商品，请问您指的是哪一个？\n{names}",
+                         f"The last answer mentioned several products. Which one do you mean?\n{names}"))
     if ref_status == "rewrite":
         print(f"[指代 -> {subject.products[0]!r}]  {ref_value}")
         q = turn.question = ref_value
@@ -1238,10 +1267,10 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         "(value + duty + shipping + insurance)."},
         ]
         try:
-            resp = await phrase(llm, phrase_messages)
+            resp = await phrase(llm, in_language(phrase_messages, turn_lang))
             return Reply(f"{resp.content}")
         except Exception as e:
-            return Reply(f"抱歉，处理追问时出错：{e}")
+            return Reply(say(f"抱歉，处理追问时出错：{e}", f"Sorry, the follow-up failed: {e}"))
 
     # --- Knowledge graph: templated Cypher -> Gemma phrases the rows --
     # The Cypher itself lives server-side (graph_search.py) and
@@ -1256,7 +1285,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
             raw = await tools_by_name["search_graph_generated"].ainvoke(
                 {"question": q})
         except Exception as e:
-            return Reply(f"生成式图谱查询调用失败：{e}")
+            return Reply(say(f"生成式图谱查询调用失败：{e}", f"The generated graph query failed: {e}"))
         data = _as_dict(raw) or {}
         if data.get("error"):
             return Reply(f"{data['error']}")
@@ -1271,8 +1300,8 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
         print(f"[generated] {data.get('cypher')}")
         print(f"[generated cypher -> {data.get('count')} rows]")
         if not data.get("rows"):
-            return Reply("按这个问题生成的查询在图里没有找到"
-                  "匹配的数据。")
+            return Reply(say("按这个问题生成的查询在图里没有找到匹配的数据。",
+                             "The query generated for this question found no matching data in the graph."))
         subject.remember(subject_memory.from_rows(data.get("rows")),
                          "generated")
         phrase_messages = [
@@ -1282,7 +1311,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{json.dumps(data, ensure_ascii=False)}"},
         ]
         try:
-            resp = await phrase(llm, phrase_messages)
+            resp = await phrase(llm, in_language(phrase_messages, turn_lang))
             return Reply(f"{resp.content}")
         except Exception as e:
             return Reply(f"{data['rows']}", label=f"Assistant (raw, LLM error: {e})")
@@ -1310,14 +1339,14 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
         try:
             raw = await tools_by_name["search_graph"].ainvoke(call_args)
         except Exception as e:
-            return Reply(f"图谱查询调用失败：{e}")
+            return Reply(say(f"图谱查询调用失败：{e}", f"The graph query failed: {e}"))
         data = _as_dict(raw) or {}
         if data.get("error"):
             return Reply(f"{data['error']}")
         print(f"[graph {data.get('query_type')} "
               f"scope={data.get('scope')} rows={data.get('count')}]")
         if not data.get("rows"):
-            return Reply("图谱里没有找到相关的关联。")
+            return Reply(say("图谱里没有找到相关的关联。", "No related connection was found in the graph."))
         subject.remember(subject_memory.from_rows(data.get("rows")),
                          data.get("query_type"))
         phrase_messages = [
@@ -1327,7 +1356,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{json.dumps(data, ensure_ascii=False)}"},
         ]
         try:
-            resp = await phrase(llm, phrase_messages)
+            resp = await phrase(llm, in_language(phrase_messages, turn_lang))
             return Reply(f"{resp.content}")
         except Exception as e:
             return Reply(f"{data['rows']}", label=f"Assistant (raw, LLM error: {e})")
@@ -1342,17 +1371,17 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                 # for +19% context; top 6 bought nothing more on dev.
                 {"query": q, "k": 5})
         except Exception as e:
-            return Reply(f"文档检索调用失败：{e}")
+            return Reply(say(f"文档检索调用失败：{e}", f"The document search failed: {e}"))
         data = _as_dict(raw) or {}
         chunks = data.get("chunks", [])
         if data.get("error") or not chunks:
-            return Reply(f"{data.get('error', '没检索到相关文档段落。')}")
+            return Reply(data.get("error") or say("没检索到相关文档段落。", "No relevant document passages were found."))
         print("[doc search top-k]")
         for ch in chunks:
             print(f"   {ch['score']:.3f}  {ch['document_id']}#{ch['trunk_seq']}"
                   f"  {ch['text'][:36].strip()}...")
         context = "\n\n".join(
-            f"[来源: {ch['document_id']}]\n{ch['text']}" for ch in chunks)
+            f"[{ch['document_id']}]\n{ch['text']}" for ch in chunks)
         phrase_messages = [
             {"role": "system", "content": with_profile(DOC_PHRASE_PROMPT)},
             {"role": "user",
@@ -1360,7 +1389,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{context}"},
         ]
         try:
-            resp = await phrase(llm, phrase_messages)
+            resp = await phrase(llm, in_language(phrase_messages, turn_lang))
             return Reply(f"{resp.content}")
         except Exception as e:
             # DEBUG: was silently swallowed before; now shows the real cause
@@ -1381,21 +1410,25 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                 cand_raw = await tools_by_name["search_hts_code"].ainvoke(
                     {"keyword": product, "k": 5})
             except Exception as e:
-                return Reply(f"语义检索调用失败：{e}")
+                return Reply(say(f"语义检索调用失败：{e}", f"The semantic search failed: {e}"))
             cand = _as_dict(cand_raw) or {}
             candidates = cand.get("candidates", [])
             if cand.get("error") or not candidates:
-                return Reply(f"语义检索没返回候选（"
-                      f"{cand.get('error', '可能索引没建，或产品不在已建的 85/42 两章内')}）。")
+                return Reply(say(f"语义检索没返回候选（{cand.get('error', '可能索引没建，或产品不在已建的 85/42 两章内')}）。",
+                                 f"The semantic search returned no candidates ({cand.get('error', 'the index may be missing, or the product is outside chapters 85 and 42')})."))
             print("[semantic search top-5]")
             for c in candidates:
                 print(f"   {c['score']:.3f}  {c['htsno']:16} "
                       f"{c['description'][:48]}")
             if candidates[0]["score"] < SEARCH_MIN_SCORE:
-                return Reply(f"语义检索没在已建索引里找到足够相关的商品"
-                      f"（最高相似度仅 {candidates[0]['score']:.2f}，低于阈值"
-                      f" {SEARCH_MIN_SCORE}）。目前索引只覆盖 85（电子电器）和"
-                      f" 42（皮革）两章，请换个说法或确认该品类是否已收录。")
+                return Reply(say(
+                    f"语义检索没在已建索引里找到足够相关的商品"
+                    f"（最高相似度仅 {candidates[0]['score']:.2f}，低于阈值"
+                    f" {SEARCH_MIN_SCORE}）。目前索引只覆盖 85（电子电器）和"
+                    f" 42（皮革）两章，请换个说法或确认该品类是否已收录。",
+                    f"The semantic search found no close enough product (best similarity "
+                    f"{candidates[0]['score']:.2f}, below {SEARCH_MIN_SCORE}). The index covers only "
+                    f"chapters 85 (electrical) and 42 (leather); try other words."))
             hts = await pick_hts_from_candidates(llm, product, candidates)
             print(f"[picked hts_number={hts!r}]")
         else:
@@ -1422,8 +1455,9 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
 
         data = _as_dict(raw)
         if not data or data.get("error") or data.get("count", 0) == 0:
-            return Reply(f"没能在 HTS {hts} 下查到税率行。"
-                  f"请换个更具体的产品描述,或确认一下编码。")
+            return Reply(say(f"没能在 HTS {hts} 下查到税率行。请换个更具体的产品描述,或确认一下编码。",
+                             f"No duty rate line was found under HTS {hts}. Please describe the product "
+                             f"more specifically, or check the code."))
 
         # Keep only the top matches so we stay within num_ctx 2048.
         payload = {
@@ -1458,7 +1492,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
                         f"{json.dumps(payload, ensure_ascii=False)}"},
         ]
         try:
-            resp = await phrase(llm, phrase_messages)
+            resp = await phrase(llm, in_language(phrase_messages, turn_lang))
             return Reply(f"{resp.content}")
         except Exception:
             return Reply(f"{payload}", label=f"Assistant (raw)")
@@ -1468,14 +1502,17 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
         try:
             raw = await tools_by_name["send_order_notification"].ainvoke({})
         except Exception as e:
-            return Reply(f"邮件发送失败：{e}")
+            return Reply(say(f"邮件发送失败：{e}", f"Sending the email failed: {e}"))
         data = _as_dict(raw) or {}
         if data.get("sent"):
-            return Reply(f"已把你的订单汇总（{data.get('order_count')} 笔）"
-                  f"发送到你注册的邮箱 {data.get('to')}。"
-                  f"这是 Mailtrap 沙箱，请到 Mailtrap 网页收件箱查看。")
+            return Reply(say(f"已把你的订单汇总（{data.get('order_count')} 笔）"
+                             f"发送到你注册的邮箱 {data.get('to')}。"
+                             f"这是 Mailtrap 沙箱，请到 Mailtrap 网页收件箱查看。",
+                             f"Sent a summary of your orders ({data.get('order_count')}) to your registered "
+                             f"email {data.get('to')}. This is a Mailtrap sandbox: check the Mailtrap web inbox."))
         else:
-            return Reply(f"没能发送邮件：{data.get('error', '未知错误')}")
+            return Reply(say(f"没能发送邮件：{data.get('error', '未知错误')}",
+                             f"Could not send the email: {data.get('error', 'unknown error')}"))
 
     # --- Order tools: deterministic path --------------------------------
     if tool_name and tool_name in tools_by_name:
@@ -1502,7 +1539,7 @@ async def answer_turn(s: Session, turn: Turn) -> Reply:
         own = ("（以下是您本人账户的订单信息）" if turn_lang == "zh"
                else "(These are the orders on your own account.)")
         try:
-            resp = await phrase(llm, phrase_messages, lead=f"{own}\n")
+            resp = await phrase(llm, in_language(phrase_messages, turn_lang), lead=f"{own}\n")
             return Reply(f"{own}\n{resp.content}")
         except Exception as e:
             # The model could not phrase it: show the data in plain lines

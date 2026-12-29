@@ -533,6 +533,16 @@
   color: white;
 }
 
+/* The sidebar's English / 中文 / All switch: the same look, a little smaller */
+.lang-switch {
+  margin-bottom: 12px;
+}
+
+.lang-switch button {
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
 .ask-as {
   display: block;
   margin-bottom: 12px;

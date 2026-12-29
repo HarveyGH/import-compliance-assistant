@@ -14,6 +14,7 @@ import TracePanel from '../components/TracePanel'
 import { useApiStatus } from '../hooks/useApiStatus'
 import { useCustomers } from '../hooks/useCustomers'
 import { useEvalData } from '../hooks/useEvalData'
+import { byLanguage, type LangChoice } from '../eval/language'
 import type { EvalCase, Message } from '../types'
 
 // Replay: answers recorded during evaluation. Live: the real system answers now.
@@ -31,6 +32,10 @@ function ChatPage() {
   // Only the questions this user may see. (RequireAuth makes sure user is set,
   // but TypeScript cannot know that, so we still check.)
   const cases = data && user ? visibleCases(data.cases, user) : []
+
+  // The sidebar shows English questions first; Chinese ones are one click away.
+  const [questionLang, setQuestionLang] = useState<LangChoice>('en')
+  const listed = byLanguage(cases, questionLang)
 
   // Only the developer sees how each answer was produced.
   const isDeveloper = user?.role === 'developer'
@@ -147,6 +152,22 @@ function ChatPage() {
         <h2>{live ? 'Sample questions' : 'Questions'}</h2>
         {live && <p className="sidebar-hint">Click one to put it in the box.</p>}
 
+        {data && (
+          <div className="mode-switch lang-switch" role="group" aria-label="Question language">
+            {(
+              [
+                ['en', 'English'],
+                ['zh', '中文'],
+                ['all', 'All'],
+              ] as const
+            ).map(([value, label]) => (
+              <button key={value} className={questionLang === value ? 'active' : ''} onClick={() => setQuestionLang(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {loading && <p className="status">Loading questions...</p>}
 
         {error && (
@@ -155,7 +176,7 @@ function ChatPage() {
           </p>
         )}
 
-        {data && <QuestionList cases={cases} selectedId={selectedId} onSelect={handleSelect} />}
+        {data && <QuestionList cases={listed} selectedId={selectedId} onSelect={handleSelect} />}
       </aside>
 
       {/* Right column: the conversation */}

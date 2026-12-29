@@ -50,9 +50,13 @@ class Msg:
         self.content, self.tool_calls, self.type, self.name = content, tool_calls or [], type_, name
 
 
+PROMPTS = []         # every prompt the fake model received, as text
+
+
 class FakeLLM:
     async def ainvoke(self, messages):
         text = json.dumps(messages, ensure_ascii=False, default=str)
+        PROMPTS.append(text)
         if "Candidates:" in text:
             return Msg("9506.91.0030")
         if "hts_number" in text and "clarify" in text:      # classify_hts
@@ -317,12 +321,40 @@ async def test_streaming():
           "".join(wa) == ra.text and "".join(wb) == rb.text, (wa, wb))
 
 
+async def test_answer_language():
+    print("=== 14. the answer's language follows the question, whatever the sources are in ===")
+    s = make_session(1)
+    PROMPTS.clear()
+    await agent.ask(s, "What are my orders?")
+    await s.memory_task
+    answer_prompts = [p for p in PROMPTS if "Answer language" in p or "回答语言" in p]
+    check("an English question asks for an English answer",
+          len(answer_prompts) == 1 and "Answer language: English" in answer_prompts[0], len(answer_prompts))
+    check("...and for English source labels", bool(answer_prompts) and "(Source: file_name)" in answer_prompts[0])
+    PROMPTS.clear()
+    await agent.ask(s, "我的订单")
+    await s.memory_task
+    answer_prompts = [p for p in PROMPTS if "Answer language" in p or "回答语言" in p]
+    check("a Chinese question asks for a Chinese answer",
+          len(answer_prompts) == 1 and "回答语言：中文" in answer_prompts[0], len(answer_prompts))
+    msgs = [{"role": "system", "content": "S"}, {"role": "user", "content": "Q"}]
+    out = agent.in_language(msgs, "en")
+    check("the rule goes into the user message, the original list is unchanged",
+          out[1]["content"].startswith("Q\n\nAnswer language") and msgs[1]["content"] == "Q")
+    reply = await agent.ask(s, "Which law requires cosmetics facilities to register with the FDA? Which document says so?")
+    await s.memory_task
+    route = (reply.trace or {}).get("route") or {}
+    check("a fixed reply (nothing found) is in English too", route.get("tool") and reply.text.isascii(),
+          (route.get("tool"), reply.text[:60]))
+    check("no Chinese in that English reply", not any("\u4e00" <= ch <= "\u9fff" for ch in reply.text), reply.text[:60])
+
+
 async def run():
     for t in [test_trace_comes_back, test_refusal_trace, test_react_error_is_a_reply,
               test_unexpected_error_is_a_reply, test_sessions_are_separate,
               test_concurrent_users_traces_do_not_mix, test_one_session_one_question_at_a_time,
               test_memory_after_answer, test_pool, test_pool_renews_old_sessions,
-              test_english_followups, test_streaming]:
+              test_english_followups, test_streaming, test_answer_language]:
         await t()
     test_plain_order_text()
 
