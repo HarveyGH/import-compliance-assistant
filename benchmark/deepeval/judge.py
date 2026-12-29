@@ -17,6 +17,7 @@ so a rerun only pays for what is missing):
 Options:  --judge MODEL   (default claude-haiku-5-5)
           --repeat N      judge every item N times to measure judge stability
           --limit N       only the first N items (cheap dry run)
+          --fresh IDS     re-score these ids from scratch (their answers were rerun)
 
 The Correctness rubric is the one used for the acceptance blind judging
 (benchmark/acceptance/judge_acceptance.md), so the two are comparable.
@@ -186,7 +187,7 @@ def load_cache(path):
     return done
 
 
-async def run(mode, judge_name, repeat, limit, rejudge=frozenset()):
+async def run(mode, judge_name, repeat, limit, rejudge=frozenset(), fresh=frozenset()):
     from deepeval.metrics import FaithfulnessMetric, GEval
     from deepeval.models import AnthropicModel
     from deepeval.test_case import LLMTestCase, SingleTurnParams
@@ -203,6 +204,8 @@ async def run(mode, judge_name, repeat, limit, rejudge=frozenset()):
     done = load_cache(path)
     for key in [k for k in done if k[0] in rejudge and k[1] == "correctness"]:
         del done[key]          # the new row is appended to the cache and wins on the next load
+    for key in [k for k in done if k[0] in fresh]:
+        del done[key]          # the answer itself changed: every score of it is stale
 
     jobs = []
     for it in items:
@@ -344,9 +347,12 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--rejudge", default="", help="comma-separated ids whose cached correctness is discarded "
                                                   "(after a rubric change)")
+    ap.add_argument("--fresh", default="", help="comma-separated ids whose ANSWER changed (a rerun): "
+                                                "all their cached scores are discarded")
     a = ap.parse_args()
     rejudge = {x.strip() for x in a.rejudge.split(",") if x.strip()}
-    asyncio.run(run(a.mode, a.judge, a.repeat, a.limit, rejudge))
+    fresh = {x.strip() for x in a.fresh.split(",") if x.strip()}
+    asyncio.run(run(a.mode, a.judge, a.repeat, a.limit, rejudge, fresh))
 
 
 if __name__ == "__main__":

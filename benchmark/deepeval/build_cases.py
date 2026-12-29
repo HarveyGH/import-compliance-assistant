@@ -30,6 +30,9 @@ RUNS = [  # (run dir, gold file, previous judged scores or None)
     # Reruns of single questions (e.g. after a GPU crash). Optional; a case
     # found here replaces the same question from an earlier run.
     ("acceptance_trace_rerun", "acceptance/gold_acceptance.jsonl", "acceptance/judgments_acceptance.jsonl"),
+    # 2026-12-29: the 20 English document questions, rerun after the answer-language
+    # fix (English answers had Chinese source labels, 3 were answered in Chinese).
+    ("english_rerun", "acceptance/gold_acceptance.jsonl", "acceptance/judgments_acceptance.jsonl"),
 ]
 # Answers that are an infrastructure failure, not the system's real answer.
 SYSTEM_ERROR = re.compile(r"llama-server|CUDA error|LLM error")
