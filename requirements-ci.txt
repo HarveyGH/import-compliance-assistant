@@ -1,19 +1,20 @@
 # Packages for the offline tests that GitHub Actions runs (.github/workflows/tests.yml).
 # No model, database or MCP server is needed: the tests replace them with fakes.
-# The full app needs requirements.txt.
-fastapi
-httpx
-PyJWT
-bcrypt
-mysql-connector-python
-pydantic
-requests
-flask
-python-dotenv
-langchain-core
-langchain-ollama
-langchain-mcp-adapters
-langgraph
-neo4j
-numpy
-pytest
+# The full app needs requirements.txt. Keep the versions the same as there.
+fastapi==0.168.4
+httpx==0.28.1
+PyJWT==2.13.0
+bcrypt==5.1.0
+mysql-connector-python==9.7.0
+pydantic==2.13.4
+requests==2.34.2
+flask==3.1.3
+python-dotenv==1.2.2
+langchain-core==1.4.5
+langchain-ollama==1.1.0
+langchain-mcp-adapters==0.3.0
+mcp==1.27.2
+langgraph==1.2.4
+neo4j==6.3.0
+numpy==2.4.2
+pytest==9.2.0
