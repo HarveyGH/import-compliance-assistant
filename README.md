@@ -38,7 +38,7 @@ flowchart LR
 | Part | Where | What it does |
 |---|---|---|
 | Agent | `agent.py` | Routes each question (orders, tariff, documents, graph), calls the tools, phrases the answer; per-customer sessions with memory and follow-up questions |
-| HTS classification | `agent.py`, `mcp_server.py` | The model proposes headings, the tool lists the real subheadings, the model picks one by description only (codes hidden), so every code returned exists in the schedule |
+| HTS classification | `agent.py`, `mcp_server.py` | The model proposes headings, the tool lists the real subheadings, the model picks one by description only (codes hidden): first the heading group, then the line, so every code returned exists in the schedule |
 | MCP server | `mcp_server.py`, `auth.py` | Tools for orders, tariffs, document search and the graph; each call carries a signed customer token, so a customer can only ever reach their own data |
 | GraphRAG | `graph_search.py`, `graph_generate.py`, `graphrag/` | Knowledge graph built from the compliance documents (Neo4j Aura), queried with guarded Cypher |
 | Web back end | `api/` | FastAPI: login, roles (customer / developer), live questions, evaluation data |
@@ -98,8 +98,17 @@ cd web && npm test -- --run      :: front end
 
 ## Results
 
-- HTS classification on a 36-product check set: 13/36 correct with the model alone,
-  26/36 with the grounded method above.
+- HTS classification on a 36-product check set (12 products x 3 runs): 13/36 correct with
+  the model alone, 26/36 with the grounded method above. Picking the line in two steps (heading
+  group first, then the line) took a later re-measurement from 24/36 to 27/36; every run in
+  which the right heading was proposed now ends on the right line. Measured with
+  `benchmark/tools/check_classify.py` and `check_pick.py` (40 products, the pick step alone).
+- Tried and not adopted: a semantic search over all 5,756 official subheading descriptions as
+  a second source of candidate headings. Four embedding models were compared
+  (`benchmark/tools/check_heading_retrieval.py`); none found the missing headings reliably,
+  and end to end it changed nothing (24/36 both ways).
+- Answers follow the question's language: an English question gets an English answer and
+  English source labels, even when the document it relies on is in Chinese.
 - Answer accuracy on held-out questions, LLM-judged: raised from 35% to 84% by fixes found
   through evaluation (routing, retrieval, graph templates, per-customer isolation).
 

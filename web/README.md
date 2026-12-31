@@ -44,7 +44,8 @@ end, which decides **whose** data it may use from the login token, never from th
   any model error. In replay mode it also shows the evidence found and the retrieved documents.
 - **Grounded HTS classification.** For "what is the duty on yoga mats?", the model proposes
   likely HTS headings, the system fetches their official USITC subheadings, and the model picks
-  one line from that list — so the code always exists and its description fits the product.
+  one line from that list — first the heading group, then the line — so the code always exists
+  and its description fits the product.
   See [Lessons from running it for real](#lessons-from-running-it-for-real).
 - **Role-based access**, enforced by the back end:
 
@@ -90,7 +91,8 @@ Security decisions:
 
 ## Lessons from running it for real
 
-Unit tests passed; these showed up only when the live system ran for hours against real services.
+Unit tests passed; these showed up only when the live system ran for hours against real services
+(1–3), or when its answers were measured against a fixed set of products and questions (4–6).
 
 1. **The MCP token expired overnight.** Each customer's session kept the MCP token it was
    created with, valid for 8 hours; the next morning every tool call failed with 401. Sessions
@@ -109,6 +111,24 @@ Unit tests passed; these showed up only when the live system ran for hours again
    180 characters, which dropped the deciding words ("With outer surface of leather"); and
    while the list still showed the codes, the model sometimes picked the code it remembered
    over the description that fit, so it now sees **only numbered descriptions**.
+4. **Wooden chairs came out as "Other wooden furniture".** The right line ("Other seats, with
+   wooden frames") was on the list, but in one long list the model stopped at a near fit. One
+   product is too few to tune a prompt on, so a separate benchmark tests only the pick step on
+   40 products (`benchmark/tools/check_pick.py`). Asking in **two steps** — first which group
+   (heading) names what the product *is*, then the most specific line of that group, with a
+   one-sentence reason before the number — scored 138/160 against 131/160, the same direction
+   in both rounds, at one more model call (~6 s). End to end: 24/36 → 27/36, wooden chairs
+   0/3 → 3/3.
+5. **An idea that did not make it.** For the products the model never puts under the right
+   heading (rain boots, bicycle helmets, paper notebooks), a semantic search over all 5,756
+   official subheading descriptions was added as a second source of candidates. Measured end
+   to end it changed nothing (24/36 both ways): everyday names ("rain boots") sit far from the
+   legal wording ("waterproof footwear"), and four embedding models, the larger ones 12x
+   slower, did no better (`benchmark/tools/check_heading_retrieval.py`). It was not shipped.
+6. **English questions got Chinese in their answers.** The prompt's own example and the excerpt
+   labels said "来源" (source), and the model copied them; when the retrieved document was in
+   Chinese it sometimes answered in Chinese. The answer language is now stated in each turn's
+   final message, fixed replies are bilingual, and a test checks both.
 
 ## Evaluation results
 
@@ -127,10 +147,9 @@ The public site contains only the 40 document questions (88% correctness).
 ## Known limitations
 
 - **Classification still misses when the model's first idea is the wrong heading**: rain
-  boots (6401, waterproof footwear), vacuum flasks (9617) and bicycle helmets (6506) were not
-  among the headings it proposed. A semantic search over the snapshot's subheading
-  descriptions would add a second source of candidates. Wooden chairs went once to 9403
-  (other furniture) instead of 9401 (seats).
+  boots (6401, waterproof footwear), bicycle helmets (6506) and paper notebooks (4820) were not
+  among the headings it proposed. A semantic search did not fix this (see lesson 5). Once the
+  right heading is proposed, the right line was picked in 27 of 27 runs.
 - **Speed**: the local model writes long answers at ~23 tokens/s, so some take up to a minute.
   Streaming shows the words as they come, but the total time is the same; answers from the
   ReAct fallback (questions no fast path covers) are not streamed.
