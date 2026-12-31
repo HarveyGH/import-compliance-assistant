@@ -141,8 +141,10 @@ class Msg:
 class FakeLLM:
     """Answers each kind of prompt with what the test asks for, and records the prompts."""
 
-    def __init__(self, propose, pick="3", classify='{"hts_number": "9401.71", "clarify": null}', bad_proposals=0):
-        self.propose, self.pick, self.classify = propose, pick, classify
+    def __init__(self, propose, pick="3", classify='{"hts_number": "9401.71", "clarify": null}', bad_proposals=0,
+                 group="Reason: an exercise article.\nGroup: 2"):
+        self.propose, self.pick, self.classify, self.group = propose, pick, classify, group
+        self.group_listing = None
         self.bad_proposals = bad_proposals   # this many unreadable proposals come first
         self.prompts = []
 
@@ -154,7 +156,10 @@ class FakeLLM:
                 self.bad_proposals -= 1
                 return Msg("Sure! The yoga mat is probably")   # not JSON
             return Msg(json.dumps(self.propose))
-        if "Reply with ONLY the number" in system:
+        if "Choose the ONE group" in system:
+            self.group_listing = messages[1]["content"]
+            return Msg(self.group)
+        if "Line: <the number>" in system:
             self.pick_listing = messages[1]["content"]
             return Msg(self.pick)
         if '"hts_number"' in system:
@@ -210,7 +215,37 @@ async def test_classify():
     check("a number with words around it still counts", r["hts_number"] == "9506.91", r)
 
     r = await agent.classify_product(FakeLLM(YOGA, pick="9"), tools(), "瑜伽垫")
-    check("a number outside the list -> the first real line", r["hts_number"] == "9401.71", r)
+    check("a number outside the group -> the group's first line", r["hts_number"] == "9506.11", r)
+
+    print("--- the pick in two steps: the group first, then a line of it ---")
+    llm = FakeLLM(YOGA, pick="Reason: a mat for exercise.\nLine: 3")
+    r = await agent.classify_product(llm, tools(), "yoga mat")
+    check("'Line: 3' after a reason is read", r["hts_number"] == "9506.91", r)
+    for reply in ["**Line:** 3", "Reason: fits line 2 best? no.\nLine 3", "Line #3 (exercise)"]:
+        r = await agent.classify_product(FakeLLM(YOGA, pick=reply), tools(), "yoga mat")
+        check(f"read: {reply!r}", r["hts_number"] == "9506.91", r)
+    check("the group step saw every group's title and lines, no codes",
+          "Group 1: Seats" in llm.group_listing and "Group 2: Articles" in llm.group_listing
+          and "Snow-skis" in llm.group_listing and "9506" not in llm.group_listing, llm.group_listing)
+    check("the line step shows only the chosen group, numbers kept from the full list",
+          "Seats" not in llm.pick_listing and "2. Snow-skis" in llm.pick_listing
+          and "3. Articles" in llm.pick_listing, llm.pick_listing)
+    check("the rules are in the line prompt", any("MOST SPECIFIC" in p for p in [agent.PICK_RULES]))
+
+    llm = FakeLLM(YOGA, pick="Line: 1", group="Group: 1")
+    r = await agent.classify_product(llm, tools(), "chair")
+    check("group 1 chosen -> its line", r["hts_number"] == "9401.71", r)
+
+    llm = FakeLLM(YOGA, pick="Line: 1", group="no idea")
+    r = await agent.classify_product(llm, tools(), "x")
+    check("an unusable group reply: every line stays choosable", r["hts_number"] == "9401.71"
+          and "Seats" in llm.pick_listing and "Snow-skis" in llm.pick_listing, r)
+
+    one = {"product": "yoga mat", "headings": ["9506"], "clarify": None}
+    llm = FakeLLM(one, pick="Line: 2")
+    r = await agent.classify_product(llm, tools(), "yoga mat")
+    check("one heading: no group question, numbering from 1", r["hts_number"] == "9506.91"
+          and llm.group_listing is None and "1. Snow-skis" in llm.pick_listing, (r, llm.pick_listing))
 
     vague = {"product": None, "headings": [], "clarify": "什么样的电池？"}
     r = await agent.classify_product(FakeLLM(vague), tools(), "电池关税")

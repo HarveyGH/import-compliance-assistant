@@ -22,6 +22,9 @@ right heading among the candidates 27/36, then the right line 24/27. Misses:
 rain boots (6401 never proposed), bicycle helmets (6506), paper notebooks
 (4820), wooden chairs (9401 proposed, wrong line picked). Adding headings from
 a semantic search did not help; see check_heading_retrieval.py.
+After the two-step pick (check_pick.py), same day: 27/36, right heading among
+the candidates 27/36 and then picked 27/27 (wooden chairs 0/3 -> 3/3). What
+is left are headings the model never proposes.
 """
 import argparse
 import asyncio
@@ -85,14 +88,16 @@ async def main():
             for run in range(a.runs):
                 seen = []
                 tools = {"list_hts_subheadings": LocalTool(mcp_server.tool_list_hts_subheadings, seen)}
+                t0 = time.time()
                 r = await agent.classify_product(llm, tools, question)
+                seconds = round(time.time() - t0, 1)
                 code = (r.get("hts_number") or "")[:7]
                 ok = code in accepted
                 heading_seen = any(c[:4] in seen for c in accepted)
                 results.append({"product": name_en, "mode": mode, "run": run, "code": code, "ok": ok,
-                                "headings": seen, "right_heading_seen": heading_seen})
+                                "headings": seen, "right_heading_seen": heading_seen, "seconds": seconds})
                 print(f"  {name:32} {mode:11} #{run + 1}  {code or '-':8} {'OK ' if ok else 'BAD'}  "
-                      f"headings {seen}")
+                      f"{seconds:5.1f}s  headings {seen}")
 
     print(f"\n=== {a.lang}, {a.runs} runs each, {time.time() - started:.0f}s ===")
     print(f"  {'product':32} " + "  ".join(f"{m:>11}" for m in modes))
@@ -105,6 +110,8 @@ async def main():
     for m in modes:
         rs = [r for r in results if r["mode"] == m]
         seen = [r for r in rs if r["right_heading_seen"]]
+        print(f"  {m:11} {sum(r['seconds'] for r in rs) / max(len(rs), 1):.1f}s per product (median "
+              f"{sorted(r['seconds'] for r in rs)[len(rs) // 2]:.1f}s)")
         print(f"  {m:11} correct {sum(r['ok'] for r in rs)}/{len(rs)};  right heading among the candidates "
               f"{len(seen)}/{len(rs)}, and then picked {sum(r['ok'] for r in seen)}/{len(seen)}")
 

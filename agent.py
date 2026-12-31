@@ -780,6 +780,66 @@ async def classify_product(llm, tools_by_name, question: str, context: str = "")
     return {"hts_number": choice, "clarify": None}
 
 
+# How a customs broker narrows a classification down; used by pick_line's
+# second step. Measured on 40 products (benchmark/tools/check_pick.py).
+PICK_RULES = (
+    "How to choose, as a customs broker would:\n"
+    "1. First decide WHAT the product is (its kind), and take the group whose "
+    "title names that kind, before looking at material or use.\n"
+    "2. Within that group, take the MOST SPECIFIC line that fits: what it is, "
+    "what it is made of, what it is used for. A line that starts with 'Other' "
+    "is only for products that no more specific line covers.\n"
+)
+
+
+def _tagged_number(text: str, tag: str):
+    """The number after the last 'Line:' / 'Group:' (also 'Line 3', '**Line:** 3'),
+    else the last number in the reply."""
+    tagged = re.findall(rf"{tag}[\s:：#*_]{{0,6}}(\d+)", text or "", re.I)
+    if tagged:
+        return int(tagged[-1])
+    numbers = re.findall(r"\d+", text or "")
+    return int(numbers[-1]) if numbers else None
+
+
+async def choose_group(llm, product: str, candidates: list) -> list:
+    """
+    Step 3a: when the lines come from more than one heading, the model first
+    picks the GROUP whose title names what the product is. Returns the lines
+    of that group (all lines when there is one group or the reply is unusable).
+    Why: shown one long list, the model stopped at a near fit in the wrong
+    heading -- wooden chairs -> "Other wooden furniture" (9403) or the
+    catch-all "Other seats" -- though "Other seats, with wooden frames" was
+    on the list.
+    """
+    groups = []
+    for c in candidates:
+        if not groups or groups[-1]["heading"] != c.get("heading"):
+            groups.append({"heading": c.get("heading"), "title": c.get("heading_title"), "lines": []})
+        groups[-1]["lines"].append(c)
+    if len(groups) < 2:
+        return candidates
+    text = "\n".join(f"Group {i + 1}: {g['title'] or 'other'}\n" +
+                     "\n".join(f"   - {c['description']}" for c in g["lines"])
+                     for i, g in enumerate(groups))
+    system = ("You classify a product into the US Harmonized Tariff Schedule. Below are "
+              "groups of official tariff lines. Choose the ONE group whose title names "
+              "what the product IS (its kind). Answer in exactly two lines:\n"
+              "Reason: <one short sentence>\nGroup: <the number>")
+    try:
+        resp = await llm.ainvoke([{"role": "system", "content": system},
+                                  {"role": "user", "content": f"Product: {product}\n\n{text}"}])
+        n = _tagged_number(resp.content, "Group")
+    except Exception:
+        n = None
+    if n and 0 < n <= len(groups):
+        reason = " ".join((resp.content or "").split())[:160]
+        print(f"[hts group] {groups[n - 1]['heading']} ({len(groups[n - 1]['lines'])} lines) <- {reason!r}")
+        return groups[n - 1]["lines"]
+    print("[hts picked] unusable group reply; showing every group")
+    return candidates
+
+
 async def pick_line(llm, product: str, candidates: list) -> str:
     """
     Step 3 of grounded classification: the model picks a line by its NUMBER,
@@ -787,33 +847,43 @@ async def pick_line(llm, product: str, candidates: list) -> str:
     purpose: shown the codes, Gemma kept choosing the one it remembered
     (yoga mat -> 9401.71 "Other seats, with metal frames > Upholstered")
     over the description that fits (9506.91 "...physical exercise...").
-    Returns the chosen code, or the first candidate if the reply is unusable.
+
+    Two steps (2026-12-30): first the group (choose_group), then a line of
+    that group, with PICK_RULES and a one-sentence reason before the number.
+    On 40 products x 4 runs this picked the right line 138/160 times against
+    131/160 for one list and "reply with only the number"; it costs a second
+    model call (about 6 s). See benchmark/tools/check_pick.py.
+    Lines keep their numbers from the full list. Returns the chosen code, or
+    the first line of the group when the reply is unusable.
     """
+    members = await choose_group(llm, product, candidates)
+    number = {id(c): i + 1 for i, c in enumerate(candidates)}
     lines, last_heading = [], None
-    for i, c in enumerate(candidates):
+    for c in members:
         if c.get("heading") != last_heading:
             last_heading = c.get("heading")
             lines.append(f"Group: {c.get('heading_title') or 'other'}")
-        lines.append(f"{i + 1}. {c['description']}")
+        lines.append(f"{number[id(c)]}. {c['description']}")
     system = (
         "You classify a product into the US Harmonized Tariff Schedule. Below "
-        "are official tariff lines, grouped, each with a number. Choose the ONE "
-        "line whose description really covers the product (what it is, what it "
-        "is made of, what it is used for). Judge only by the descriptions. "
-        "Reply with ONLY the number of that line."
+        "are official tariff lines, each with a number. Judge only by the "
+        "descriptions.\n" + PICK_RULES +
+        "Answer in exactly two lines:\nReason: <one short sentence: what the "
+        "product is, its material and use>\nLine: <the number>"
     )
     messages = [{"role": "system", "content": system},
                 {"role": "user", "content": f"Product: {product}\n\n" + "\n".join(lines)}]
     try:
         resp = await llm.ainvoke(messages)
-        m = re.search(r"\d+", resp.content or "")
-        index = int(m.group(0)) - 1 if m else -1
+        n = _tagged_number(resp.content, "Line")
     except Exception:
-        index = -1
-    if 0 <= index < len(candidates):
-        return candidates[index]["htsno"]
-    print("[hts picked] unusable reply; taking the first line")
-    return candidates[0]["htsno"]
+        n = None
+    chosen = next((c for c in members if number[id(c)] == n), None)
+    if chosen:
+        print(f"[hts line] {chosen['htsno']} <- {' '.join((resp.content or '').split())[:160]!r}")
+        return chosen["htsno"]
+    print("[hts picked] unusable reply; taking the group's first line")
+    return members[0]["htsno"]
 
 
 async def pick_hts_from_candidates(llm, product: str, candidates: list) -> str:
